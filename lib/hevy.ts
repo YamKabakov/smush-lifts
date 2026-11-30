@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { sets, workoutExercises, workouts } from "@/db/schema";
-import { createCustomExercise } from "./custom-exercises";
+import { insertCustomExercise } from "./custom-exercises";
 import { allExercises, getExercise, type Exercise, type Kind } from "./exercises";
 import { saved } from "./store";
 
@@ -285,14 +285,24 @@ function guessKind(ex: HevyExercise[]): Kind {
 /**
  * Writes the workouts. `mapping` says which exercise each Hevy name becomes:
  * an exercise id, or null to add it as one of her own exercises.
+ *
+ * All or nothing: everything is written in one transaction, so a failure
+ * part-way leaves no half-imported workout behind (which a second import
+ * would then skip, since its start time is already taken).
  */
 export async function importHevy(workoutsIn: HevyWorkout[], mapping: Record<string, string | null>) {
+  const result = db.transaction(() => writeImport(workoutsIn, mapping));
+  await saved();
+  return result;
+}
+
+function writeImport(workoutsIn: HevyWorkout[], mapping: Record<string, string | null>) {
   const ids: Record<string, string> = {};
   for (const [title, id] of Object.entries(mapping)) {
     if (id) ids[title] = id;
     else {
       const uses = workoutsIn.flatMap((w) => w.exercises.filter((e) => e.title === title));
-      ids[title] = await createCustomExercise({ name: title, kind: guessKind(uses), muscle: null, equipment: null });
+      ids[title] = insertCustomExercise({ name: title, kind: guessKind(uses), muscle: null, equipment: null });
     }
   }
 
@@ -323,6 +333,5 @@ export async function importHevy(workoutsIn: HevyWorkout[], mapping: Record<stri
     });
     imported++;
   }
-  await saved();
   return { imported, skipped };
 }

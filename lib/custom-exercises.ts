@@ -4,16 +4,20 @@ import { customExercises } from "@/db/schema";
 import type { Kind, MuscleGroup } from "./exercises";
 import { saved } from "./store";
 
-export async function createCustomExercise(input: {
-  name: string;
-  kind: Kind;
-  muscle: MuscleGroup | null;
-  equipment: string | null;
-}): Promise<string> {
+type NewCustomExercise = { name: string; kind: Kind; muscle: MuscleGroup | null; equipment: string | null };
+
+/** Inserts without saving, for callers that write more in the same
+ *  transaction and save once at the end (lib/hevy.ts). */
+export function insertCustomExercise(input: NewCustomExercise): string {
   const id = `custom-${crypto.randomUUID().slice(0, 8)}`;
   db.insert(customExercises)
     .values({ id, name: input.name.trim(), kind: input.kind, muscle: input.muscle, equipment: input.equipment, createdAt: Date.now() })
     .run();
+  return id;
+}
+
+export async function createCustomExercise(input: NewCustomExercise): Promise<string> {
+  const id = insertCustomExercise(input);
   await saved();
   return id;
 }

@@ -52,8 +52,7 @@ export function getWorkout(id: number): WorkoutView | null {
   };
 }
 
-/** Done sets of the most recent finished workout before `before` that
- *  included this exercise. */
+/** The set from last time that set `index` of today compares to. */
 export function previousFor(previous: SetRow[], current: SetRow[], index: number): SetRow | null {
   // Warm-ups line up with warm-ups, working sets with working sets: her
   // 2nd working set today compares to her 2nd working set last time.
@@ -63,6 +62,8 @@ export function previousFor(previous: SetRow[], current: SetRow[], index: number
   return previous.filter((s) => warm(s) === warm(mine))[nth] ?? null;
 }
 
+/** Done sets of the most recent finished workout before `before` that
+ *  included this exercise. */
 export function previousSets(exerciseId: string, before: number): SetRow[] {
   const last = db
     .select({ id: workoutExercises.id })
