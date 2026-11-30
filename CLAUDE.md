@@ -37,6 +37,14 @@ Pages. Read README.md for how the pieces fit together.
   one, and `startWorkout()` resumes it.
 - App settings go through `lib/settings.ts` (typed, with defaults), not new
   tables.
+- Progress photos are files in IndexedDB (`photos/<uuid>.jpg`, via
+  lib/files.ts) referenced from `progress_photos`. Backups (lib/backup.ts)
+  must carry every file under `photos/` along with the database.
+- Personal records, streaks and chart series live in `lib/progress.ts`. A
+  record only counts once she has done the exercise before, and warm-ups never
+  count.
+- "Previous" pairs warm-ups with warm-ups and working sets with working sets
+  (`previousFor`).
 
 ## RepDB license (exercise library)
 

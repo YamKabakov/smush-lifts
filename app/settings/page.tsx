@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useDialogs } from "@/components/dialogs";
-import { MinusIcon, PlusIcon } from "@/components/icons";
+import { ChevronIcon, MinusIcon, PlusIcon } from "@/components/icons";
 import { Card, PageTitle, SectionTitle, SoftButton } from "@/components/ui";
 import { readBackup, restoreBackup, shareBackup } from "@/lib/backup";
 import { day } from "@/lib/format";
@@ -56,6 +57,15 @@ export default function Settings() {
         <BackupButton />
         <RestoreButton />
       </Card>
+
+      <SectionTitle>Import</SectionTitle>
+      <Link href="/import/" className="flex items-center gap-3 rounded-card bg-blush p-4">
+        <span className="flex-1">
+          <b className="block font-extrabold">Import from Hevy</b>
+          <span className="text-sm text-muted">Bring your workout history over from the Hevy app.</span>
+        </span>
+        <ChevronIcon className="size-5 text-pink" />
+      </Link>
 
       <SectionTitle>Offline</SectionTitle>
       <Card className="flex flex-col gap-3">
@@ -145,7 +155,7 @@ function RestoreButton() {
             danger: true,
           });
           if (!ok) return;
-          await restoreBackup(backup.bytes, backup.exportedAt);
+          await restoreBackup(backup);
           setMessage("Restored.");
         }}
       />

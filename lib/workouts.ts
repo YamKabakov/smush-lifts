@@ -54,6 +54,15 @@ export function getWorkout(id: number): WorkoutView | null {
 
 /** Done sets of the most recent finished workout before `before` that
  *  included this exercise. */
+export function previousFor(previous: SetRow[], current: SetRow[], index: number): SetRow | null {
+  // Warm-ups line up with warm-ups, working sets with working sets: her
+  // 2nd working set today compares to her 2nd working set last time.
+  const warm = (s: SetRow) => s.type === "warmup";
+  const mine = current[index];
+  const nth = current.slice(0, index).filter((s) => warm(s) === warm(mine)).length;
+  return previous.filter((s) => warm(s) === warm(mine))[nth] ?? null;
+}
+
 export function previousSets(exerciseId: string, before: number): SetRow[] {
   const last = db
     .select({ id: workoutExercises.id })
@@ -184,8 +193,8 @@ export async function startWorkout(routineId?: number): Promise<number> {
   return id;
 }
 
-/** Adds exercises at the end, each with as many empty sets as she did last
- *  time (at least one). */
+/** Adds exercises at the end, laid out like last time: the same number of
+ *  sets, warm-ups where she had warm-ups (at least one set). */
 export async function addExercises(workoutId: number, exerciseIds: string[]) {
   const workout = db.select().from(workouts).where(eq(workouts.id, workoutId)).get();
   if (!workout) return;
@@ -196,8 +205,9 @@ export async function addExercises(workoutId: number, exerciseIds: string[]) {
       .values({ workoutId, exerciseId, position: position++ })
       .returning({ id: workoutExercises.id })
       .get();
-    const count = Math.max(1, previousSets(exerciseId, workout.startedAt).filter((s) => s.type !== "warmup").length);
-    for (let i = 0; i < count; i++) db.insert(sets).values({ workoutExerciseId: item.id, position: i }).run();
+    const last = previousSets(exerciseId, workout.startedAt);
+    const layout = last.length ? last.map((s) => (s.type === "warmup" ? "warmup" : "normal")) : ["normal"];
+    layout.forEach((type, position) => db.insert(sets).values({ workoutExerciseId: item.id, position, type }).run());
   }
   await saved();
 }
@@ -280,7 +290,10 @@ export async function deleteSet(id: number) {
   await saved();
 }
 
-export async function updateWorkout(id: number, patch: Partial<Pick<typeof workouts.$inferInsert, "name" | "notes" | "startedAt" | "endedAt">>) {
+export async function updateWorkout(
+  id: number,
+  patch: Partial<Pick<typeof workouts.$inferInsert, "name" | "notes" | "startedAt" | "endedAt" | "yamNote">>,
+) {
   db.update(workouts).set(patch).where(eq(workouts.id, id)).run();
   await saved();
 }

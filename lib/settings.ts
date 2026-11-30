@@ -9,6 +9,8 @@ import { saved } from "./store";
 const schemas = {
   weeklyGoal: z.number().int().min(1).max(7).default(3),
   lastBackupAt: z.number().nullable().default(null),
+  /** Ids of notes from Yam she has already seen (lib/notes.ts). */
+  seenNotes: z.array(z.string()).default([]),
 };
 
 type Settings = { [K in keyof typeof schemas]: z.infer<(typeof schemas)[K]> };

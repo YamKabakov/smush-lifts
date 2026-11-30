@@ -12,17 +12,21 @@ import {
   setExerciseNotes,
   toggleSupersetWithNext,
   updateSet,
+  updateWorkout,
+  previousFor,
   type SetRow,
   type SetType,
   type SetValues,
   type WorkoutExerciseView,
   type WorkoutView,
 } from "@/lib/workouts";
+import { recordsForSet } from "@/lib/progress";
 import { useDialogs } from "./dialogs";
 import { ExerciseInfo } from "./exercise-info";
 import { ExercisePicker } from "./exercise-picker";
 import { ExerciseThumb } from "./exercise-thumb";
 import { CheckIcon, DotsIcon, InfoIcon, PlusIcon } from "./icons";
+import { useCelebrateRecord } from "./record-toast";
 import { SetField, parseField } from "./set-field";
 import { Sheet, SheetButton } from "./sheet";
 import { SoftButton } from "./ui";
@@ -46,6 +50,7 @@ export function WorkoutEditor({ workout, tips = false }: { workout: WorkoutView;
           </span>
         </p>
       )}
+      <WorkoutNote workout={workout} />
       <div className="flex flex-col gap-4">
         {workout.exercises.map((item, index) => (
           <ExerciseCard
@@ -64,6 +69,30 @@ export function WorkoutEditor({ workout, tips = false }: { workout: WorkoutView;
 
       <ExercisePicker open={picking} onClose={() => setPicking(false)} onPick={(ids) => addExercises(workout.id, ids)} />
     </>
+  );
+}
+
+/** A note for the whole session ("felt tired", "new gym"), tucked behind a
+ *  button until she wants one. */
+function WorkoutNote({ workout }: { workout: WorkoutView }) {
+  const [open, setOpen] = useState(Boolean(workout.notes));
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} className="mb-3 flex min-h-10 items-center gap-1.5 text-sm font-bold text-pink">
+        <PlusIcon className="size-4" />
+        Note for this workout
+      </button>
+    );
+  }
+  return (
+    <textarea
+      autoFocus={!workout.notes}
+      defaultValue={workout.notes ?? ""}
+      onBlur={(event) => updateWorkout(workout.id, { notes: event.target.value.trim() || null })}
+      placeholder="How did it feel? Anything to remember next time?"
+      rows={2}
+      className="mb-3 w-full resize-none rounded-2xl bg-blush px-4 py-3 outline-none focus:ring-2 focus:ring-pink"
+    />
   );
 }
 
@@ -115,9 +144,9 @@ function ExerciseCard({
   const columns = COLUMNS[exercise.kind];
   const grid = columns.length === 2 ? "grid-cols-[2.5rem_1fr_4.5rem_4.5rem_2.75rem]" : "grid-cols-[2.5rem_1fr_6rem_2.75rem]";
 
-  /** Placeholder for set i: same set last time, else the set above. */
+  /** Placeholder for set i: the matching set last time, else the set above. */
   const hint = (index: number): SetValues | null => {
-    const previous = item.previous[index];
+    const previous = previousFor(item.previous, item.sets, index);
     if (previous) return previous;
     const above = item.sets[index - 1];
     return above && (above.reps !== null || above.seconds !== null) ? above : null;
@@ -169,7 +198,7 @@ function ExerciseCard({
             key={set.id}
             set={set}
             label={setLabel(item.sets, index)}
-            previous={item.previous[index] ? describeSet(exercise.kind, item.previous[index]) : "—"}
+            previous={describeSet(exercise.kind, previousFor(item.previous, item.sets, index) ?? { weight: null, reps: null, seconds: null, distance: null }) || "—"}
             hint={hint(index)}
             kind={exercise.kind}
             grid={grid}
@@ -280,7 +309,8 @@ function SetLine({
   /** Ticking takes what is typed in the fields, even if it hasn't been saved
    *  yet, and fills any empty one from its placeholder, like Hevy — so
    *  repeating last session is one tap per set. */
-  const toggle = () => {
+  const celebrate = useCelebrateRecord();
+  const toggle = async () => {
     if (set.done) return updateSet(set.id, { done: false });
     const values: Partial<SetValues> = {};
     for (const { key, label, time } of columns) {
@@ -294,7 +324,9 @@ function SetLine({
       setTimeout(() => setShake(false), 400);
       return;
     }
-    return updateSet(set.id, { ...values, done: true });
+    await updateSet(set.id, { ...values, done: true });
+    const { exercise, records } = recordsForSet(set.id);
+    if (records.length) celebrate(exercise, records);
   };
 
   return (

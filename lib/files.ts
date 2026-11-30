@@ -1,5 +1,5 @@
 /**
- * Files on her phone: the database now, photos later. They live in the
+ * Files on her phone: the database and her progress photos. They live in the
  * browser's IndexedDB, which a home-screen web app on iOS keeps in its own
  * container — separate from Safari's, and not swept after 7 idle days.
  * Removing the app from the home screen deletes it, which is what backups
@@ -16,6 +16,18 @@ export async function writeFile(path: string, bytes: Uint8Array) {
 
 export async function deleteFile(path: string) {
   await idb("readwrite", (store) => store.delete(path));
+}
+
+/** Every stored path that starts with `prefix` ("photos/"). */
+export async function listFiles(prefix: string): Promise<string[]> {
+  const keys = await idb<IDBValidKey[]>("readonly", (store) => store.getAllKeys());
+  return keys.map(String).filter((key) => key.startsWith(prefix));
+}
+
+/** A URL an <img> can show; revoke it when done. */
+export async function fileUrl(path: string): Promise<string | null> {
+  const blob = await idb<Blob | undefined>("readonly", (store) => store.get(path));
+  return blob ? URL.createObjectURL(blob) : null;
 }
 
 /**

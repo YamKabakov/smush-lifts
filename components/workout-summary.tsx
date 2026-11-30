@@ -4,13 +4,15 @@ import { useState } from "react";
 import { describeSet } from "@/lib/format";
 import type { SetType, WorkoutView } from "@/lib/workouts";
 import { ExerciseInfo } from "./exercise-info";
+import { CrownIcon } from "./icons";
 import { ExerciseThumb } from "./exercise-thumb";
 import { Sheet } from "./sheet";
 
 const TYPE_LABEL: Record<SetType, string> = { normal: "", warmup: "Warm-up", drop: "Drop set", failure: "To failure" };
 
-/** A finished workout, read-only: what she did, set by set. */
-export function WorkoutSummary({ workout }: { workout: WorkoutView }) {
+/** A finished workout, read-only: what she did, set by set, with a crown
+ *  on each set that set a record. */
+export function WorkoutSummary({ workout, recordSets = new Set() }: { workout: WorkoutView; recordSets?: Set<number> }) {
   const [info, setInfo] = useState<string | null>(null);
   const open = workout.exercises.find((e) => e.exercise.id === info)?.exercise;
 
@@ -39,7 +41,10 @@ export function WorkoutSummary({ workout }: { workout: WorkoutView }) {
                       <span className={`w-6 text-center font-black ${type === "normal" ? "text-ink" : "text-pink"}`}>
                         {type === "normal" ? working : type === "warmup" ? "W" : type[0].toUpperCase()}
                       </span>
-                      <span className="flex-1 font-bold">{describeSet(item.exercise.kind, set) || "—"}</span>
+                      <span className="flex flex-1 items-center gap-1.5 font-bold">
+                        {describeSet(item.exercise.kind, set) || "—"}
+                        {recordSets.has(set.id) && <CrownIcon className="size-4 text-pink" aria-label="Personal record" />}
+                      </span>
                       <span className="text-sm text-muted">
                         {[TYPE_LABEL[type], set.rpe !== null && `RPE ${set.rpe}`].filter(Boolean).join(" · ")}
                       </span>

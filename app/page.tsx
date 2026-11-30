@@ -6,13 +6,14 @@ import { useRouter } from "next/navigation";
 import duchess from "@/assets/mascot/base.webp";
 import { GoalRing } from "@/components/goal-ring";
 import { useDialogs } from "@/components/dialogs";
-import { ChevronIcon, PlayIcon, PlusIcon } from "@/components/icons";
+import { ChevronIcon, FlameIcon, PlayIcon, PlusIcon } from "@/components/icons";
 import { InstallHint } from "@/components/install-hint";
 import { Card, EmptyState, PrimaryButton, SectionTitle } from "@/components/ui";
 import { createRoutine, listRoutines } from "@/lib/routines";
+import { weeklyStreak } from "@/lib/progress";
 import { getSetting } from "@/lib/settings";
 import { useQuery } from "@/lib/store";
-import { activeWorkout, listWorkouts, startWorkout, workoutsThisWeek } from "@/lib/workouts";
+import { activeWorkout, listWorkouts, startWorkout } from "@/lib/workouts";
 
 const BACKUP_EVERY = 14 * 24 * 60 * 60 * 1000;
 
@@ -28,7 +29,7 @@ export default function Home() {
   const data = useQuery(
     () => ({
       goal: getSetting("weeklyGoal"),
-      done: workoutsThisWeek(),
+      streak: weeklyStreak(getSetting("weeklyGoal")),
       running: activeWorkout(),
       routines: listRoutines(),
       backupDue: (() => {
@@ -88,14 +89,21 @@ export default function Home() {
       <SectionTitle>This week</SectionTitle>
       {data && (
         <Card className="flex items-center gap-4">
-          <GoalRing done={data.done} goal={data.goal} />
-          <div>
+          <GoalRing done={data.streak.thisWeek} goal={data.goal} />
+          <div className="min-w-0">
             <p className="text-lg font-extrabold">
-              {data.done} of {data.goal} workouts
+              {data.streak.thisWeek} of {data.goal} workouts
             </p>
-            <p className="text-muted">
-              {data.done >= data.goal ? "Goal hit. Duchess is proud of you." : "Hit your goal every week to build a streak."}
-            </p>
+            {data.streak.current > 0 ? (
+              <p className="flex items-center gap-1 font-bold text-pink">
+                <FlameIcon className="size-5 shrink-0" />
+                {data.streak.current}-week streak
+                {data.streak.best > data.streak.current && <span className="font-normal text-muted"> · best {data.streak.best}</span>}
+              </p>
+            ) : (
+              <p className="text-muted">Hit your goal every week to build a streak.</p>
+            )}
+            {data.streak.thisWeek >= data.goal && <p className="text-sm text-muted">Goal hit this week. Duchess is proud of you.</p>}
           </div>
         </Card>
       )}

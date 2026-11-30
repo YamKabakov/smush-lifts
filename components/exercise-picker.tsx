@@ -12,10 +12,13 @@ export function ExercisePicker({
   open,
   onClose,
   onPick,
+  single = false,
 }: {
   open: boolean;
   onClose: () => void;
   onPick: (ids: string[]) => void;
+  /** Choose exactly one; tapping it picks it. */
+  single?: boolean;
 }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
@@ -25,16 +28,23 @@ export function ExercisePicker({
     setCreating(false);
     onClose();
   };
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggle = (id: string) => {
+    if (single) {
+      onPick([id]);
+      return close();
+    }
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  };
 
   return (
     <Sheet
       open={open}
       onClose={close}
       tall
-      title={creating ? "New exercise" : "Add exercises"}
+      title={creating ? "New exercise" : single ? "Choose exercise" : "Add exercises"}
       action={
-        !creating && (
+        !creating &&
+        !single && (
           <button
             disabled={!picked.length}
             onClick={() => {
@@ -51,6 +61,10 @@ export function ExercisePicker({
       {creating ? (
         <CustomExerciseForm
           onSaved={(id) => {
+            if (single) {
+              onPick([id]);
+              return close();
+            }
             setPicked((p) => [...p, id]);
             setCreating(false);
           }}

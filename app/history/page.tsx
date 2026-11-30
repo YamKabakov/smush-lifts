@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { TrainingCalendar } from "@/components/training-calendar";
 import { EmptyState, PageTitle } from "@/components/ui";
 import { count, day, duration, lbs } from "@/lib/format";
+import { trainingDays } from "@/lib/progress";
 import { useQuery } from "@/lib/store";
 import { listWorkouts, type WorkoutSummary } from "@/lib/workouts";
 
 export default function History() {
-  const workouts = useQuery(() => listWorkouts(), []);
-  if (!workouts) return <PageTitle>History</PageTitle>;
+  const data = useQuery(() => ({ workouts: listWorkouts(), days: trainingDays() }), []);
+  if (!data) return <PageTitle>History</PageTitle>;
+  const { workouts } = data;
 
   // Grouped by month, newest first.
   const months = new Map<string, WorkoutSummary[]>();
@@ -20,6 +23,7 @@ export default function History() {
   return (
     <>
       <PageTitle>History</PageTitle>
+      {workouts.length > 0 && <TrainingCalendar days={data.days} />}
       {workouts.length === 0 && (
         <EmptyState title="No workouts yet">Every workout you finish shows up here.</EmptyState>
       )}

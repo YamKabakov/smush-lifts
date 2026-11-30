@@ -24,5 +24,16 @@
     "bps": true,
     "folderMillis": 1796068657514,
     "hash": "2a5266056bed63ed05470f2f96e165acd7814bbf164c7bc1aec96ba0803810dc"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `body_metrics` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`kind` text NOT NULL,\n\t`value` real NOT NULL,\n\t`measured_at` integer NOT NULL\n);\n",
+      "\nCREATE INDEX `body_metrics_kind` ON `body_metrics` (`kind`,`measured_at`);",
+      "\nCREATE TABLE `progress_photos` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`taken_at` integer NOT NULL,\n\t`pose` text NOT NULL,\n\t`file` text NOT NULL\n);\n",
+      "\nALTER TABLE `workouts` ADD `yam_note` text;"
+    ],
+    "bps": true,
+    "folderMillis": 1796072882668,
+    "hash": "61ba4ee22cbb8771ecff1206ab794ccf11526efbe442444a225f5839e8f3c355"
   }
 ]

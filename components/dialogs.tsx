@@ -14,7 +14,16 @@ import { PrimaryButton } from "./ui";
  *   const name = await prompt({ title: "Rename", initial: workout.name });
  */
 type ConfirmOptions = { title: string; message?: string; action: string; danger?: boolean; cancel?: string };
-type PromptOptions = { title: string; initial?: string; placeholder?: string; action?: string };
+type PromptOptions = {
+  title: string;
+  initial?: string;
+  placeholder?: string;
+  action?: string;
+  /** A positive number (decimal keypad); the sheet won't submit anything else. */
+  numeric?: boolean;
+  /** Shown after the field, e.g. "lbs". */
+  unit?: string;
+};
 
 type Open =
   | ({ kind: "confirm"; resolve: (ok: boolean) => void } & ConfirmOptions)
@@ -71,18 +80,24 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
             className="flex flex-col gap-4 p-5"
             onSubmit={(event) => {
               event.preventDefault();
-              const value = input.current?.value.trim() ?? "";
-              if (value) close(value);
+              const value = input.current?.value.trim().replace(",", ".") ?? "";
+              if (!value) return;
+              if (open.numeric && !(Number.parseFloat(value) > 0)) return;
+              close(value);
             }}
           >
-            <input
-              ref={input}
-              autoFocus
-              defaultValue={open.initial}
-              placeholder={open.placeholder}
-              enterKeyHint="done"
-              className="min-h-13 rounded-2xl bg-blush px-4 text-lg font-bold outline-none focus:ring-2 focus:ring-pink"
-            />
+            <label className="flex min-h-13 items-center gap-2 rounded-2xl bg-blush px-4 focus-within:ring-2 focus-within:ring-pink">
+              <input
+                ref={input}
+                autoFocus
+                defaultValue={open.initial}
+                placeholder={open.placeholder}
+                inputMode={open.numeric ? "decimal" : undefined}
+                enterKeyHint="done"
+                className="min-w-0 flex-1 bg-transparent py-3 text-lg font-bold outline-none"
+              />
+              {open.unit && <span className="font-bold text-muted">{open.unit}</span>}
+            </label>
             <PrimaryButton type="submit">{open.action ?? "Save"}</PrimaryButton>
           </form>
         )}

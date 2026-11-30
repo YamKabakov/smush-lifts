@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
-import { DumbbellIcon, GearIcon, HistoryIcon, HomeIcon } from "./icons";
+import { BodyIcon, DumbbellIcon, GearIcon, HistoryIcon, HomeIcon } from "./icons";
 
 const tabs: { href: string; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { href: "/", label: "Home", Icon: HomeIcon },
   { href: "/history/", label: "History", Icon: HistoryIcon },
   { href: "/exercises/", label: "Exercises", Icon: DumbbellIcon },
+  { href: "/body/", label: "Body", Icon: BodyIcon },
   { href: "/settings/", label: "Settings", Icon: GearIcon },
 ];
 
-/** The four places she goes, always in reach. Hidden during a workout,
+/** The five places she goes, always in reach. Hidden during a workout,
  *  which is full screen. Sits over the home indicator on Face ID phones. */
 export function TabBar() {
   const pathname = usePathname();
@@ -23,7 +24,7 @@ export function TabBar() {
 
   return (
     <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-ground/95 backdrop-blur">
-      <ul className="mx-auto grid max-w-lg grid-cols-4">
+      <ul className="mx-auto grid max-w-lg grid-cols-5">
         {tabs.map(({ href, label, Icon }) => {
           const on = active(href);
           return (

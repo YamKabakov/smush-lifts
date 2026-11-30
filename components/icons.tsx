@@ -132,3 +132,21 @@ export const InfoIcon = (p: IconProps) => (
     <path d="M12 11v5M12 8h.01" />
   </Icon>
 );
+
+export const FlameIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.3 2.7-5 3.4-8.4.2-.9 1.3-1.1 1.8-.3C13 9 13.5 10.5 13.5 12c.8-.5 1.4-1.5 1.6-2.6.1-.6.9-.8 1.3-.3C17.6 10.6 18 12.7 18 15.4 18 18.6 15.6 21 12 21z" />
+  </Icon>
+);
+
+export const CrownIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 17.5h16M5 17.5 3.5 8l5 3.5L12 5l3.5 6.5 5-3.5L19 17.5" />
+  </Icon>
+);
+
+export const ChevronLeftIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m15 6-6 6 6 6" />
+  </Icon>
+);

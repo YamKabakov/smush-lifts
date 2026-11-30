@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useDialogs } from "@/components/dialogs";
 import { EditableTitle } from "@/components/editable-title";
+import { RecordToastProvider } from "@/components/record-toast";
 import { ChevronDownIcon } from "@/components/icons";
 import { EmptyState, PrimaryButton } from "@/components/ui";
 import { WorkoutEditor } from "@/components/workout-editor";
+import { celebrateFinish } from "@/lib/celebrate";
 import { clock } from "@/lib/format";
 import { useQuery } from "@/lib/store";
 import {
@@ -67,6 +69,7 @@ export default function WorkoutPage() {
       }
       return;
     }
+    await celebrateFinish(workout.id);
     router.replace(`/history/view/?id=${workout.id}&finished=1`);
   };
 
@@ -98,7 +101,9 @@ export default function WorkoutPage() {
         </button>
       </header>
 
-      <WorkoutEditor workout={workout} tips={data.finished < 3} />
+      <RecordToastProvider>
+        <WorkoutEditor workout={workout} tips={data.finished < 3} />
+      </RecordToastProvider>
 
       <button onClick={discard} className="mt-6 min-h-12 w-full font-bold text-red">
         Discard workout

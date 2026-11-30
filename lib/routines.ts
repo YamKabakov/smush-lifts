@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { routineExercises, routines, sets, workoutExercises, workouts } from "@/db/schema";
 import { getExercise, type Exercise } from "./exercises";
@@ -83,6 +83,64 @@ export async function moveRoutineExercise(id: number, direction: -1 | 1) {
   if (!other) return;
   db.update(routineExercises).set({ position: other.position }).where(eq(routineExercises.id, step.id)).run();
   db.update(routineExercises).set({ position: step.position }).where(eq(routineExercises.id, other.id)).run();
+  await saved();
+}
+
+/** Joins a step into a superset with the next one, or takes it out. */
+export async function toggleRoutineSuperset(id: number) {
+  const step = db.select().from(routineExercises).where(eq(routineExercises.id, id)).get();
+  if (!step) return;
+  const list = stepsOf(step.routineId);
+  const next = list[list.findIndex((s) => s.id === id) + 1];
+  if (step.superset !== null) {
+    const members = list.filter((s) => s.superset === step.superset);
+    const ids = members.length <= 2 ? members.map((m) => m.id) : [id];
+    db.update(routineExercises).set({ superset: null }).where(inArray(routineExercises.id, ids)).run();
+  } else if (next) {
+    const group = next.superset ?? Math.max(0, ...list.map((s) => s.superset ?? 0)) + 1;
+    db.update(routineExercises).set({ superset: group }).where(inArray(routineExercises.id, [id, next.id])).run();
+  }
+  await saved();
+}
+
+/** A copy named "… (copy)", placed right after the original. */
+export async function duplicateRoutine(id: number): Promise<number> {
+  const routine = getRoutine(id);
+  if (!routine) throw new Error("Routine not found");
+  const all = listRoutines();
+  const { id: copy } = db
+    .insert(routines)
+    .values({ name: `${routine.name} (copy)`, notes: routine.notes, position: routine.position, createdAt: Date.now() })
+    .returning({ id: routines.id })
+    .get();
+  for (const step of routine.exercises) {
+    db.insert(routineExercises)
+      .values({
+        routineId: copy,
+        exerciseId: step.exerciseId,
+        position: step.position,
+        sets: step.sets,
+        reps: step.reps,
+        superset: step.superset,
+        notes: step.notes,
+      })
+      .run();
+  }
+  // Renumber so the copy sits right after the original.
+  const order = all.flatMap((r) => (r.id === id ? [r.id, copy] : [r.id]));
+  order.forEach((rid, position) => db.update(routines).set({ position }).where(eq(routines.id, rid)).run());
+  await saved();
+  return copy;
+}
+
+/** Moves a routine up (-1) or down (+1) in the list on Home. */
+export async function moveRoutine(id: number, direction: -1 | 1) {
+  const order = listRoutines().map((r) => r.id);
+  const i = order.indexOf(id);
+  const j = i + direction;
+  if (i < 0 || j < 0 || j >= order.length) return;
+  [order[i], order[j]] = [order[j], order[i]];
+  order.forEach((rid, position) => db.update(routines).set({ position }).where(eq(routines.id, rid)).run());
   await saved();
 }
 

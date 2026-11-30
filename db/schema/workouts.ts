@@ -12,6 +12,9 @@ export const workouts = sqliteTable(
     startedAt: integer("started_at").notNull(),
     endedAt: integer("ended_at"),
     notes: text("notes"),
+    /** Which note from Yam (lib/notes.ts) the finish screen showed, so it
+     *  stays the same when she looks at the workout again. */
+    yamNote: text("yam_note"),
   },
   (t) => [index("workouts_ended").on(t.endedAt)],
 );

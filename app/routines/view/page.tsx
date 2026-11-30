@@ -12,9 +12,13 @@ import { BackLink, EmptyState, PrimaryButton, SoftButton } from "@/components/ui
 import {
   addRoutineExercises,
   deleteRoutine,
+  duplicateRoutine,
   getRoutine,
+  listRoutines,
+  moveRoutine,
   moveRoutineExercise,
   removeRoutineExercise,
+  toggleRoutineSuperset,
   updateRoutine,
   updateRoutineExercise,
   type RoutineExerciseView,
@@ -34,6 +38,8 @@ function RoutineEditor() {
   const id = Number(useSearchParams().get("id"));
   const router = useRouter();
   const routine = useQuery(() => getRoutine(id), [id]);
+  const order = useQuery(() => listRoutines().map((r) => r.id), []);
+  const [menu, setMenu] = useState(false);
   const running = useQuery(() => activeWorkout(), []);
   const [picking, setPicking] = useState(false);
   const { confirm } = useDialogs();
@@ -57,7 +63,12 @@ function RoutineEditor() {
 
   return (
     <>
-      <BackLink href="/">Home</BackLink>
+      <div className="flex items-center justify-between">
+        <BackLink href="/">Home</BackLink>
+        <button onClick={() => setMenu(true)} aria-label="Routine options" className="grid size-11 place-items-center rounded-full text-muted active:bg-blush">
+          <DotsIcon className="size-6" />
+        </button>
+      </div>
       <div className="pt-1 pb-4">
         <EditableTitle what="routine" value={routine.name} onSave={(name) => updateRoutine(routine.id, { name })} />
       </div>
@@ -73,6 +84,24 @@ function RoutineEditor() {
           <Step key={step.id} step={step} first={index === 0} last={index === routine.exercises.length - 1} />
         ))}
       </ol>
+
+      <Sheet open={menu} onClose={() => setMenu(false)} title={routine.name}>
+        <SheetButton
+          onClick={async () => {
+            setMenu(false);
+            const copy = await duplicateRoutine(routine.id);
+            router.push(`/routines/view/?id=${copy}`);
+          }}
+        >
+          Duplicate routine
+        </SheetButton>
+        <SheetButton disabled={order?.[0] === routine.id} onClick={() => moveRoutine(routine.id, -1).then(() => setMenu(false))}>
+          Move up on Home
+        </SheetButton>
+        <SheetButton disabled={order?.at(-1) === routine.id} onClick={() => moveRoutine(routine.id, 1).then(() => setMenu(false))}>
+          Move down on Home
+        </SheetButton>
+      </Sheet>
 
       {routine.exercises.length === 0 && (
         <EmptyState title="No exercises yet">Add the exercises you do, in order. You can set sets and reps for each.</EmptyState>
@@ -110,10 +139,13 @@ function Step({ step, first, last }: { step: RoutineExerciseView; first: boolean
   const timed = step.exercise.kind === "duration" || step.exercise.kind === "cardio";
 
   return (
-    <li className="rounded-card bg-ground p-3 shadow-card ring-1 ring-rule">
+    <li className={`rounded-card bg-ground p-3 shadow-card ring-1 ring-rule ${step.superset !== null ? "border-l-4 border-pink-bright" : ""}`}>
       <div className="flex items-center gap-3">
         <ExerciseThumb exercise={step.exercise} size="size-11" />
-        <p className="min-w-0 flex-1 truncate font-extrabold">{step.exercise.name}</p>
+        <p className="min-w-0 flex-1">
+          <span className="block truncate font-extrabold">{step.exercise.name}</span>
+          {step.superset !== null && <span className="block text-xs font-extrabold tracking-wide text-muted uppercase">Superset</span>}
+        </p>
         <button onClick={() => setMenu(true)} aria-label={`${step.exercise.name} options`} className="grid size-11 place-items-center rounded-full text-muted">
           <DotsIcon className="size-6" />
         </button>
@@ -126,6 +158,12 @@ function Step({ step, first, last }: { step: RoutineExerciseView; first: boolean
       </div>
 
       <Sheet open={menu} onClose={() => setMenu(false)} title={step.exercise.name}>
+        <SheetButton
+          disabled={last && step.superset === null}
+          onClick={() => toggleRoutineSuperset(step.id).then(() => setMenu(false))}
+        >
+          {step.superset !== null ? "Remove from superset" : "Superset with next exercise"}
+        </SheetButton>
         <SheetButton disabled={first} onClick={() => moveRoutineExercise(step.id, -1).then(() => setMenu(false))}>
           Move up
         </SheetButton>

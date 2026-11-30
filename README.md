@@ -24,6 +24,21 @@ BASE_PATH=/smush-lifts npm run build
 npm run serve        # http://localhost:4000/smush-lifts/
 ```
 
+## Notes from Yam
+
+The finish screen shows a note from you. They're all in `lib/notes.ts`,
+grouped by occasion (first workout, streak milestone, weekly goal, personal
+record, any workout). Edit the words freely. Give each new note a new `id`,
+and never reuse an old id for different words.
+
+## Importing from Hevy
+
+Settings → Import from Hevy reads Hevy's workout CSV export
+(`lib/hevy.ts`). It handles lbs or kg, warm-up/drop/failure sets, supersets
+and notes. Each Hevy exercise is matched to the library: known names
+exactly, anything else as a best guess she confirms. Unmatched exercises
+become her own. Importing the same file again skips workouts already there.
+
 ## Changing the database
 
 Tables live in `db/schema/`, one file each. After changing one:
