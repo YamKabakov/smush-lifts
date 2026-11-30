@@ -83,7 +83,7 @@ function WeightCard({ onOpen }: { onOpen: () => void }) {
       <button onClick={onOpen} disabled={!summary} className="flex items-end justify-between gap-3 text-start">
         <span>
           <span className="block text-sm font-extrabold tracking-wide text-muted uppercase">Bodyweight</span>
-          <span className="block text-3xl font-black">{summary ? `${num(summary.latest)} lbs` : "—"}</span>
+          <span className="block text-3xl font-black">{`${num(summary?.latest ?? 0)} lbs`}</span>
           {summary && summary.count > 1 && (
             <span className="block text-sm text-muted">
               <Change value={summary.change} kind="weight" /> since {day(summary.since)}

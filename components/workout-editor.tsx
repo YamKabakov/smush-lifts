@@ -198,7 +198,7 @@ function ExerciseCard({
             key={set.id}
             set={set}
             label={setLabel(item.sets, index)}
-            previous={describeSet(exercise.kind, previousFor(item.previous, item.sets, index) ?? { weight: null, reps: null, seconds: null, distance: null }) || "—"}
+            previous={describeSet(exercise.kind, previousFor(item.previous, item.sets, index) ?? { weight: null, reps: null, seconds: null, distance: null }) || "0"}
             hint={hint(index)}
             kind={exercise.kind}
             grid={grid}
@@ -316,7 +316,9 @@ function SetLine({
     for (const { key, label, time } of columns) {
       const input = row.current?.querySelector<HTMLInputElement>(`input[data-field="${label}"]`);
       const typed = input ? parseField(input.value, time) : null;
-      const value = typed ?? set[key] ?? hint?.[key] ?? null;
+      // Empty boxes show 0, so an untouched one counts as 0 — except the
+      // field the set is about (reps, or time), which she has to fill.
+      const value = typed ?? set[key] ?? hint?.[key] ?? (REQUIRED[kind].includes(key) ? null : 0);
       values[key] = key === "reps" && value !== null ? Math.round(value) : value;
     }
     if (REQUIRED[kind].some((key) => values[key] === null)) {

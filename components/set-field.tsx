@@ -51,7 +51,7 @@ export function SetField({
       data-field={label}
       defaultValue={show(value)}
       aria-label={label}
-      placeholder={show(placeholder)}
+      placeholder={show(placeholder ?? 0)}
       inputMode={time ? "numeric" : decimal ? "decimal" : "numeric"}
       enterKeyHint="done"
       onFocus={(event) => event.target.select()}

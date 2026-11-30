@@ -42,7 +42,7 @@ export function WorkoutSummary({ workout, recordSets = new Set() }: { workout: W
                         {type === "normal" ? working : type === "warmup" ? "W" : type[0].toUpperCase()}
                       </span>
                       <span className="flex flex-1 items-center gap-1.5 font-bold">
-                        {describeSet(item.exercise.kind, set) || "—"}
+                        {describeSet(item.exercise.kind, set) || "0"}
                         {recordSets.has(set.id) && <CrownIcon className="size-4 text-pink" aria-label="Personal record" />}
                       </span>
                       <span className="text-sm text-muted">

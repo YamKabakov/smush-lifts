@@ -206,7 +206,7 @@ function Stepper({
         <MinusIcon className="size-4" />
       </button>
       <span className="min-w-14 text-center text-ink">
-        <b className="font-black">{value ?? "–"}</b> {value === 1 ? unit : `${unit}s`}
+        <b className="font-black">{value ?? 0}</b> {value === 1 ? unit : `${unit}s`}
       </span>
       <button aria-label={`More ${unit}s`} onClick={() => step(1)} className="grid size-10 place-items-center rounded-full bg-blush text-pink">
         <PlusIcon className="size-4" />
