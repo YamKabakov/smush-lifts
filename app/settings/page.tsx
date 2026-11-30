@@ -135,6 +135,7 @@ function RestoreButton() {
 function PhotosButton() {
   const [progress, setProgress] = useState<{ saved: number; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(0);
 
   useEffect(() => {
     countSavedPhotos().then(setProgress, () => {});
@@ -147,8 +148,12 @@ function PhotosButton() {
         disabled={busy || Boolean(complete)}
         onClick={async () => {
           setBusy(true);
-          await saveAllPhotos((saved, total) => setProgress({ saved, total }));
-          setBusy(false);
+          setFailed(0);
+          try {
+            setFailed(await saveAllPhotos((saved, total) => setProgress({ saved, total })));
+          } finally {
+            setBusy(false);
+          }
         }}
       >
         {complete ? "All photos saved" : busy ? "Downloading…" : "Download all photos"}
@@ -156,6 +161,11 @@ function PhotosButton() {
       {progress && !complete && (
         <p className="text-sm text-muted">
           {progress.saved} of {progress.total} saved
+        </p>
+      )}
+      {failed > 0 && !busy && (
+        <p className="text-sm text-muted">
+          {failed} couldn’t download. Tap again on a better connection to get the rest.
         </p>
       )}
     </>

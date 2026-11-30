@@ -124,8 +124,18 @@ let details: Promise<Record<string, ExerciseDetails>> | null = null;
 /** Instructions and the rest, kept out of the app bundle and fetched once
  *  (from the offline cache after the first time). */
 export function getDetails(id: string): Promise<ExerciseDetails | null> {
-  details ??= fetch(withBase("/exercises/details.json")).then((r) => r.json());
-  return details.then((all) => all[id] ?? null, () => null);
+  details ??= fetch(withBase("/exercises/details.json")).then((r) => {
+    if (!r.ok) throw new Error(`details.json: ${r.status}`);
+    return r.json();
+  });
+  return details.then(
+    (all) => all[id] ?? null,
+    () => {
+      // Forget the failure, so the next exercise she opens tries again.
+      details = null;
+      return null;
+    },
+  );
 }
 
 /** Lower-case words of a query all found in the name, in any order:
