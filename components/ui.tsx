@@ -1,6 +1,8 @@
 import Image from "next/image";
+import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import sleepy from "@/assets/mascot/sleepy.webp";
+import { ChevronIcon } from "./icons";
 
 /** The big iOS-style title at the top of each tab, with room for one action. */
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -39,5 +41,25 @@ export function EmptyState({ title, children }: { title: string; children: React
       <p className="text-lg font-extrabold">{title}</p>
       <p className="max-w-xs text-muted">{children}</p>
     </div>
+  );
+}
+
+/** "‹ Home" at the top of a pushed screen. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="-ms-1 inline-flex min-h-11 items-center gap-1 font-bold text-pink">
+      <ChevronIcon className="size-5 rotate-180" />
+      {children}
+    </Link>
+  );
+}
+
+/** A quiet full-width button for secondary actions. */
+export function SoftButton({ className = "", ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blush px-5 font-extrabold text-pink active:bg-pink-soft disabled:opacity-50 ${className}`}
+      {...props}
+    />
   );
 }

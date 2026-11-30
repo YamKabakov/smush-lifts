@@ -1,14 +1,17 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ChevronIcon, MinusIcon, PlusIcon } from "@/components/icons";
-import { Card, PageTitle, SectionTitle } from "@/components/ui";
+import { useEffect, useRef, useState } from "react";
+import { MinusIcon, PlusIcon } from "@/components/icons";
+import { BackLink, Card, PageTitle, SectionTitle, SoftButton } from "@/components/ui";
+import { readBackup, restoreBackup, shareBackup } from "@/lib/backup";
+import { day } from "@/lib/format";
+import { countSavedPhotos, saveAllPhotos } from "@/lib/photos-offline";
 import { getSetting, setSetting } from "@/lib/settings";
 import { useQuery } from "@/lib/store";
 
 export default function Settings() {
   const weeklyGoal = useQuery(() => getSetting("weeklyGoal"), []);
+  const lastBackup = useQuery(() => getSetting("lastBackupAt"), []);
   const persisted = usePersisted();
 
   const change = (by: number) => {
@@ -19,10 +22,7 @@ export default function Settings() {
 
   return (
     <>
-      <Link href="/" className="-ms-1 inline-flex min-h-11 items-center gap-1 font-bold text-pink">
-        <ChevronIcon className="size-5 rotate-180" />
-        Home
-      </Link>
+      <BackLink href="/">Home</BackLink>
       <PageTitle>Settings</PageTitle>
 
       <SectionTitle>Weekly goal</SectionTitle>
@@ -44,26 +44,125 @@ export default function Settings() {
         </div>
       </Card>
 
-      <SectionTitle>Your data</SectionTitle>
-      <Card className="flex flex-col gap-1">
-        <p className="font-extrabold">Stored only on this phone</p>
+      <SectionTitle>Backup</SectionTitle>
+      <Card className="flex flex-col gap-3">
+        <div>
+          <p className="font-extrabold">Your workouts live only on this phone</p>
+          <p className="text-sm text-muted">
+            {lastBackup ? `Last backup: ${day(lastBackup)}.` : "No backup yet."} Save a copy to iCloud Drive or Files
+            now and then.
+          </p>
+        </div>
+        <BackupButton />
+        <RestoreButton />
+      </Card>
+
+      <SectionTitle>Offline</SectionTitle>
+      <Card className="flex flex-col gap-3">
+        <div>
+          <p className="font-extrabold">Exercise photos</p>
+          <p className="text-sm text-muted">
+            Photos are saved as you look at them. Download them all (about 17 MB) to see every exercise with no signal.
+          </p>
+        </div>
+        <PhotosButton />
         <p className="text-sm text-muted">
           {persisted === undefined
             ? "Checking storage…"
             : persisted
-              ? "Protected storage is on: iOS won't clear it to free space."
+              ? "Protected storage is on: iOS won't clear your data to free space."
               : "Open the app from your home screen to protect your storage."}
         </p>
-        <p className="pt-1 text-sm text-muted">Backup and restore arrive with workout logging.</p>
       </Card>
     </>
   );
 }
 
-function StepButton({
-  label,
-  ...props
-}: { label: string } & React.ComponentProps<"button">) {
+function BackupButton() {
+  const [state, setState] = useState<"idle" | "busy" | "done" | Error>("idle");
+  return (
+    <>
+      <SoftButton
+        disabled={state === "busy"}
+        onClick={async () => {
+          setState("busy");
+          try {
+            setState((await shareBackup()) ? "done" : "idle");
+          } catch (error) {
+            setState(error instanceof Error ? error : new Error(String(error)));
+          }
+        }}
+      >
+        {state === "busy" ? "Preparing…" : "Back up now"}
+      </SoftButton>
+      {state === "done" && <p className="text-sm font-bold text-pink">Backup saved.</p>}
+      {state instanceof Error && <p className="text-sm font-bold text-red">Couldn&apos;t back up: {state.message}</p>}
+    </>
+  );
+}
+
+function RestoreButton() {
+  const input = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  return (
+    <>
+      <button onClick={() => input.current?.click()} className="min-h-11 font-bold text-muted">
+        Restore from a backup…
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept=".zip,.db,application/zip"
+        className="hidden"
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (!file) return;
+          const backup = await readBackup(file);
+          if (!backup) return setMessage("That file isn't a Smush Lifts backup.");
+          const when = backup.exportedAt ? ` from ${day(Date.parse(backup.exportedAt))}` : "";
+          if (!confirm(`Replace everything on this phone with the backup${when}? Workouts logged since then will be lost.`)) return;
+          await restoreBackup(backup.bytes, backup.exportedAt);
+          setMessage("Restored.");
+        }}
+      />
+      {message && <p className="text-sm font-bold text-pink">{message}</p>}
+    </>
+  );
+}
+
+function PhotosButton() {
+  const [progress, setProgress] = useState<{ saved: number; total: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    countSavedPhotos().then(setProgress, () => {});
+  }, []);
+
+  const complete = progress && progress.saved >= progress.total;
+  return (
+    <>
+      <SoftButton
+        disabled={busy || Boolean(complete)}
+        onClick={async () => {
+          setBusy(true);
+          await saveAllPhotos((saved, total) => setProgress({ saved, total }));
+          setBusy(false);
+        }}
+      >
+        {complete ? "All photos saved" : busy ? "Downloading…" : "Download all photos"}
+      </SoftButton>
+      {progress && !complete && (
+        <p className="text-sm text-muted">
+          {progress.saved} of {progress.total} saved
+        </p>
+      )}
+    </>
+  );
+}
+
+function StepButton({ label, ...props }: { label: string } & React.ComponentProps<"button">) {
   return (
     <button
       aria-label={label}

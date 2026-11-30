@@ -1,15 +1,22 @@
 /**
  * Writes out/sw.js after `next build`: a service worker that stores every
  * file of the app on her phone at install, so it opens with no signal in the
- * gym. The file list and a hash of their contents are baked in, so every
+ * gym. Exercise photos (~17 MB) are the exception: each is saved the first
+ * time it's shown, into a cache that survives updates, and Settings can
+ * download the rest (lib/photos-offline.ts). The file list and a hash of their contents are baked in, so every
  * deploy produces a different sw.js — that byte change is what makes the
  * phone fetch the new version (see components/service-worker.tsx).
  */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { runInNewContext } from "node:vm";
 
 const OUT = "out";
+const PHOTO = /^exercises\/[^/]+\/\d\.webp$/;
+/** The same photos as the worker sees them: by URL path. Passed into sw.js
+ *  as a string, so no escaping is lost on the way. */
+const PHOTO_IN_URL = /\/exercises\/[^/]+\/\d\.webp$/;
 const base = process.env.BASE_PATH ?? "";
 
 function walk(dir) {
@@ -22,6 +29,7 @@ function walk(dir) {
 const files = walk(OUT)
   .map((path) => relative(OUT, path).split(sep).join("/"))
   .filter((path) => path !== "sw.js" && path !== "404.html" && !path.endsWith(".DS_Store"))
+  .filter((path) => !PHOTO.test(path))
   .sort();
 
 const hash = createHash("sha256");
@@ -39,6 +47,8 @@ const VERSION = ${JSON.stringify(version)};
 const CACHE = "smush-lifts-" + VERSION;
 const ROOT = ${JSON.stringify(`${base}/`)};
 const PRECACHE = ${JSON.stringify(urls)};
+const PHOTOS = "exercise-photos";
+const PHOTO = new RegExp(${JSON.stringify(PHOTO_IN_URL.source)});
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -63,7 +73,22 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const head = request.method === "HEAD";
-  if ((request.method !== "GET" && !head) || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if ((request.method !== "GET" && !head) || url.origin !== self.location.origin) return;
+
+  if (PHOTO.test(url.pathname)) {
+    event.respondWith(
+      caches.open(PHOTOS).then(async (cache) => {
+        const hit = await cache.match(url.pathname);
+        if (hit) return hit;
+        const response = await fetch(request);
+        if (response.ok) cache.put(url.pathname, response.clone());
+        return response;
+      }),
+    );
+    return;
+  }
+
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const hit = await cache.match(request.url, { ignoreSearch: true });
@@ -79,5 +104,13 @@ self.addEventListener("fetch", (event) => {
 });
 `;
 
+// A slip in the template above (an escape lost in the regex once turned it
+// into a comment) silently breaks offline mode on her phone, so run the
+// worker once here and check it before writing it.
+const listeners = {};
+const ok = runInNewContext(`${sw}; PHOTO.test("/x/exercises/A_b/0.webp") && !PHOTO.test("/x/index.html")`, {
+  self: { addEventListener: (type) => (listeners[type] = true), location: { origin: "" } },
+});
+if (!ok || !listeners.install || !listeners.activate || !listeners.fetch) throw new Error("out/sw.js failed its self-check");
 writeFileSync(join(OUT, "sw.js"), sw);
 console.log(`out/sw.js: version ${version}, ${urls.length} files precached`);

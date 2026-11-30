@@ -16,6 +16,8 @@ const tabs: { href: string; label: string; Icon: ComponentType<SVGProps<SVGSVGEl
  *  about once a month. Sits over the home indicator on Face ID phones. */
 export function TabBar() {
   const pathname = usePathname();
+  // The workout screen is full screen.
+  if (pathname.startsWith("/workout")) return null;
   const active = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href);
 

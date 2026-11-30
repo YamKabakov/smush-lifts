@@ -12,7 +12,7 @@ import { readFile, requestPersistence, writeFile } from "./files";
  * to read again.
  */
 const DB_FILE = "smush-lifts.db";
-const WASM_URL = withBase("/sql-wasm.wasm");
+export const WASM_URL = withBase("/sql-wasm.wasm");
 
 let opened: Promise<void> | null = null;
 

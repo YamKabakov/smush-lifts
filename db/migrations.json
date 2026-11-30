@@ -6,5 +6,23 @@
     "bps": true,
     "folderMillis": 1796066003059,
     "hash": "1946994ce70b4ce74078a64cd7f2b4c13c1f9a2e22663fa50be6871abeac2b0a"
+  },
+  {
+    "sql": [
+      "CREATE TABLE `custom_exercises` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`name` text NOT NULL,\n\t`kind` text NOT NULL,\n\t`muscle` text,\n\t`equipment` text,\n\t`notes` text,\n\t`created_at` integer NOT NULL,\n\t`archived` integer DEFAULT false NOT NULL\n);\n",
+      "\nCREATE TABLE `routine_exercises` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`routine_id` integer NOT NULL,\n\t`exercise_id` text NOT NULL,\n\t`position` integer NOT NULL,\n\t`sets` integer DEFAULT 3 NOT NULL,\n\t`reps` integer,\n\t`superset` integer,\n\t`notes` text,\n\tFOREIGN KEY (`routine_id`) REFERENCES `routines`(`id`) ON UPDATE no action ON DELETE cascade\n);\n",
+      "\nCREATE INDEX `routine_exercises_routine` ON `routine_exercises` (`routine_id`);",
+      "\nCREATE TABLE `routines` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`notes` text,\n\t`position` integer DEFAULT 0 NOT NULL,\n\t`created_at` integer NOT NULL\n);\n",
+      "\nCREATE TABLE `sets` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`workout_exercise_id` integer NOT NULL,\n\t`position` integer NOT NULL,\n\t`type` text DEFAULT 'normal' NOT NULL,\n\t`weight` real,\n\t`reps` integer,\n\t`seconds` integer,\n\t`distance` real,\n\t`rpe` real,\n\t`done` integer DEFAULT false NOT NULL,\n\tFOREIGN KEY (`workout_exercise_id`) REFERENCES `workout_exercises`(`id`) ON UPDATE no action ON DELETE cascade\n);\n",
+      "\nCREATE INDEX `sets_workout_exercise` ON `sets` (`workout_exercise_id`);",
+      "\nCREATE TABLE `workout_exercises` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`workout_id` integer NOT NULL,\n\t`exercise_id` text NOT NULL,\n\t`position` integer NOT NULL,\n\t`superset` integer,\n\t`notes` text,\n\tFOREIGN KEY (`workout_id`) REFERENCES `workouts`(`id`) ON UPDATE no action ON DELETE cascade\n);\n",
+      "\nCREATE INDEX `workout_exercises_workout` ON `workout_exercises` (`workout_id`);",
+      "\nCREATE INDEX `workout_exercises_exercise` ON `workout_exercises` (`exercise_id`);",
+      "\nCREATE TABLE `workouts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`routine_id` integer,\n\t`name` text NOT NULL,\n\t`started_at` integer NOT NULL,\n\t`ended_at` integer,\n\t`notes` text,\n\tFOREIGN KEY (`routine_id`) REFERENCES `routines`(`id`) ON UPDATE no action ON DELETE set null\n);\n",
+      "\nCREATE INDEX `workouts_ended` ON `workouts` (`ended_at`);"
+    ],
+    "bps": true,
+    "folderMillis": 1796068657514,
+    "hash": "2a5266056bed63ed05470f2f96e165acd7814bbf164c7bc1aec96ba0803810dc"
   }
 ]

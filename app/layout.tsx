@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { DatabaseGate } from "@/components/database-gate";
+import { ResumeBar } from "@/components/resume-bar";
 import { ServiceWorker } from "@/components/service-worker";
 import { TabBar } from "@/components/tab-bar";
 import "./globals.css";
@@ -35,10 +36,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${nunito.variable} h-full antialiased`}>
       <body className="pt-safe flex min-h-full flex-col font-sans">
-        {/* Bottom padding = tab bar + home indicator, so the last row of a
-            list never hides underneath it. */}
-        <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-5 pb-[calc(5rem+env(safe-area-inset-bottom))]">
-          <DatabaseGate>{children}</DatabaseGate>
+        {/* Bottom padding = tab bar + resume bar + home indicator, so the
+            last row of a list never hides underneath them. */}
+        <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-5 pb-[calc(9rem+env(safe-area-inset-bottom))]">
+          <DatabaseGate>
+            {children}
+            <ResumeBar />
+          </DatabaseGate>
         </main>
         <TabBar />
         <ServiceWorker />

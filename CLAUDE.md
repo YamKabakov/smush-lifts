@@ -26,7 +26,15 @@ Pages. Read README.md for how the pieces fit together.
   screen. Reads go through `useQuery(() => …, deps)`.
 - Derived numbers (PRs, estimated 1RM, volume, streaks) are computed when
   read and never stored, so editing an old set can't leave a stale record.
-- Weights are stored in lbs, distances in miles.
+- Weights are stored in lbs, distances in miles, times in seconds.
+- `exercise_id` is a library id (free-exercise-db's own, e.g.
+  `Barbell_Squat`) or `custom-…`. Library ids are stored in her workouts:
+  never rename or drop one. `getExercise()` always returns something, even
+  for an unknown id.
+- What a set records depends on the exercise's `kind` (lib/exercises.ts).
+  Columns per kind are defined in `components/workout-editor.tsx`.
+- A workout with `ended_at` null is the one in progress. There is at most
+  one, and `startWorkout()` resumes it.
 - App settings go through `lib/settings.ts` (typed, with defaults), not new
   tables.
 

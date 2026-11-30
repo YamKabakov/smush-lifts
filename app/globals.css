@@ -51,3 +51,38 @@
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Two-frame exercise photos: start position, then end position. */
+@keyframes frame-swap {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* A set that can't be ticked yet (nothing to fill it with) nudges sideways. */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}

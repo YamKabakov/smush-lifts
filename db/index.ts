@@ -55,6 +55,20 @@ export function exportDatabase(): Uint8Array {
   return bytes;
 }
 
+/** Whether the bytes are a database this app wrote — checked before a
+ *  restore replaces hers with them. */
+export async function isOurDatabase(bytes: Uint8Array, options: Options = {}) {
+  try {
+    const SQL = await loadSqlJs(options);
+    const probe = new SQL.Database(bytes);
+    const [result] = probe.exec("select count(*) from sqlite_master where type = 'table' and name = 'settings'");
+    probe.close();
+    return result?.values[0]?.[0] === 1;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The migrations are bundled as JSON by scripts/bundle-migrations.ts, because
  * there is no folder to read them from on a phone.
