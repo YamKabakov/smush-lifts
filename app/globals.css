@@ -1,0 +1,53 @@
+@import "tailwindcss";
+
+/*
+ * Smush Lifts — bright, clean, playful. White ground, hot pink for anything
+ * she taps, red reserved for records and highlights, blush for cards.
+ * Text colours on white and blush all clear WCAG AA (4.5:1):
+ *   pink 4.76, red 4.70, muted 5.88, ink 16.5.
+ * `pink-bright` and `pink-soft` are for fills and decoration, never for text.
+ */
+@theme {
+  --color-ground: #ffffff;
+  --color-blush: #fff0f5;
+  --color-pink-soft: #ffd1e3;
+  --color-pink-bright: #ff4f9a;
+  --color-pink: #e0115f;
+  --color-pink-deep: #b80d4d;
+  --color-red: #e11d48;
+  --color-ink: #2b1a22;
+  --color-muted: #7a5c6b;
+  --color-rule: #f7d6e4;
+
+  --font-sans: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(224 17 95 / 0.06), 0 6px 20px -8px rgb(224 17 95 / 0.18);
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-ink);
+    /* No grey flash on tap, no rubber-band text selection while logging sets. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}

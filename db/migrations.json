@@ -1,0 +1,10 @@
+[
+  {
+    "sql": [
+      "CREATE TABLE `settings` (\n\t`key` text PRIMARY KEY NOT NULL,\n\t`value` text NOT NULL\n);\n"
+    ],
+    "bps": true,
+    "folderMillis": 1796066003059,
+    "hash": "1946994ce70b4ce74078a64cd7f2b4c13c1f9a2e22663fa50be6871abeac2b0a"
+  }
+]
