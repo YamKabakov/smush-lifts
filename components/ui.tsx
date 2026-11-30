@@ -1,4 +1,6 @@
+import Image from "next/image";
 import type { ComponentProps, ReactNode } from "react";
+import sleepy from "@/assets/mascot/sleepy.webp";
 
 /** The big iOS-style title at the top of each tab, with room for one action. */
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
@@ -28,15 +30,12 @@ export function PrimaryButton({ className = "", ...props }: ComponentProps<"butt
   );
 }
 
-/** A friendly blank screen for a feature that has nothing in it yet. */
+/** A friendly blank screen for a feature that has nothing in it yet,
+ *  with Duchess asleep on it. */
 export function EmptyState({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-      <div aria-hidden className="mb-2 grid size-20 place-items-center rounded-full bg-pink-soft text-4xl">
-        <svg viewBox="0 0 24 24" className="size-10 text-pink-bright" fill="currentColor">
-          <path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z" />
-        </svg>
-      </div>
+    <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+      <Image src={sleepy} alt="" className="mb-2 h-auto w-44" />
       <p className="text-lg font-extrabold">{title}</p>
       <p className="max-w-xs text-muted">{children}</p>
     </div>

@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
+import duchess from "@/assets/mascot/base.webp";
 import { GoalRing } from "@/components/goal-ring";
 import { GearIcon } from "@/components/icons";
 import { InstallHint } from "@/components/install-hint";
@@ -20,17 +22,18 @@ export default function Home() {
 
   return (
     <>
-      <header className="flex items-start justify-between gap-4 pb-5">
-        <div>
+      <header className="relative flex items-end justify-between gap-2 pb-5">
+        <div className="pb-2">
           <p className="font-bold text-muted">{hello},</p>
           <h1 className="text-[2.25rem] leading-tight font-black tracking-tight">
             Smush<span className="text-pink-bright">.</span>
           </h1>
         </div>
+        <Image src={duchess} alt="Duchess" priority className="me-10 h-28 w-auto" />
         <Link
           href="/settings/"
           aria-label="Settings"
-          className="-me-2 grid size-11 place-items-center rounded-full text-muted active:bg-blush"
+          className="absolute -top-1 -right-2 grid size-11 place-items-center rounded-full text-muted active:bg-blush"
         >
           <GearIcon className="size-6" />
         </Link>
