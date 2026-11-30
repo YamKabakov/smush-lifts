@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import duchess from "@/assets/mascot/base.webp";
 import { GoalRing } from "@/components/goal-ring";
-import { ChevronIcon, GearIcon, PlayIcon, PlusIcon } from "@/components/icons";
+import { useDialogs } from "@/components/dialogs";
+import { ChevronIcon, PlayIcon, PlusIcon } from "@/components/icons";
 import { InstallHint } from "@/components/install-hint";
 import { Card, EmptyState, PrimaryButton, SectionTitle } from "@/components/ui";
 import { createRoutine, listRoutines } from "@/lib/routines";
@@ -23,6 +24,7 @@ function greeting(hour: number) {
 
 export default function Home() {
   const router = useRouter();
+  const { prompt } = useDialogs();
   const data = useQuery(
     () => ({
       goal: getSetting("weeklyGoal"),
@@ -44,27 +46,22 @@ export default function Home() {
   };
 
   const newRoutine = async () => {
-    const id = await createRoutine("New routine");
+    const name = await prompt({ title: "New routine", placeholder: "e.g. Leg Day, Glutes & Hams", action: "Create routine" });
+    if (!name) return;
+    const id = await createRoutine(name);
     router.push(`/routines/view/?id=${id}`);
   };
 
   return (
     <>
-      <header className="relative flex items-end justify-between gap-2 pb-5">
+      <header className="flex items-end justify-between gap-2 pb-5">
         <div className="pb-2">
           <p className="font-bold text-muted">{hello},</p>
           <h1 className="text-[2.25rem] leading-tight font-black tracking-tight">
             Smush<span className="text-pink-bright">.</span>
           </h1>
         </div>
-        <Image src={duchess} alt="Duchess" priority className="me-10 h-28 w-auto" />
-        <Link
-          href="/settings/"
-          aria-label="Settings"
-          className="absolute -top-1 -right-2 grid size-11 place-items-center rounded-full text-muted active:bg-blush"
-        >
-          <GearIcon className="size-6" />
-        </Link>
+        <Image src={duchess} alt="Duchess" priority className="me-2 h-28 w-auto" />
       </header>
 
       <InstallHint />

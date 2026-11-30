@@ -23,41 +23,110 @@ export const KIND_LABELS: Record<Kind, string> = {
   cardio: "Cardio (time + distance)",
 };
 
-/** The 17 muscles in the library, grouped into the chips she filters by. */
+/** RepDB's muscles, grouped into the chips she filters by. The first muscle
+ *  of a group stands in for the group on her own exercises. */
 export const MUSCLE_GROUPS = {
-  glutes: { label: "Glutes", muscles: ["glutes", "abductors"] },
-  legs: { label: "Legs", muscles: ["quadriceps", "hamstrings", "calves", "adductors"] },
-  back: { label: "Back", muscles: ["lats", "middle back", "lower back", "traps"] },
-  chest: { label: "Chest", muscles: ["chest"] },
-  shoulders: { label: "Shoulders", muscles: ["shoulders", "neck"] },
-  arms: { label: "Arms", muscles: ["biceps", "triceps", "forearms"] },
-  core: { label: "Core", muscles: ["abdominals"] },
+  glutes: { label: "Glutes", muscles: ["gluteus_maximus", "gluteus_medius", "abductors"] },
+  legs: {
+    label: "Legs",
+    muscles: ["quadriceps", "hamstrings", "adductors", "gastrocnemius", "soleus", "hip_flexors", "tibialis_anterior"],
+  },
+  back: { label: "Back", muscles: ["latissimus_dorsi", "rhomboids", "trapezius", "erector_spinae", "quadratus_lumborum"] },
+  chest: { label: "Chest", muscles: ["pectoralis_major"] },
+  shoulders: {
+    label: "Shoulders",
+    muscles: ["lateral_deltoid", "anterior_deltoid", "posterior_deltoid", "infraspinatus_teres_minor"],
+  },
+  arms: {
+    label: "Arms",
+    muscles: ["biceps_brachii", "triceps_brachii", "brachialis", "brachioradialis", "forearm_flexors", "forearm_extensors"],
+  },
+  core: { label: "Core", muscles: ["rectus_abdominis", "obliques", "transverse_abdominis"] },
 } as const;
 export type MuscleGroup = keyof typeof MUSCLE_GROUPS;
 
-export const EQUIPMENT_LABELS: Record<string, string> = {
-  barbell: "Barbell",
-  dumbbell: "Dumbbell",
-  machine: "Machine",
-  cable: "Cable",
-  "body only": "Bodyweight",
-  kettlebells: "Kettlebell",
-  bands: "Band",
-  "e-z curl bar": "EZ bar",
-  "medicine ball": "Medicine ball",
-  "exercise ball": "Exercise ball",
-  "foam roll": "Foam roller",
-  other: "Other",
+const MUSCLE_LABELS: Record<string, string> = {
+  gluteus_maximus: "Glutes",
+  gluteus_medius: "Side glutes",
+  abductors: "Outer hips",
+  quadriceps: "Quads",
+  hamstrings: "Hamstrings",
+  adductors: "Inner thighs",
+  gastrocnemius: "Calves",
+  soleus: "Calves",
+  hip_flexors: "Hip flexors",
+  tibialis_anterior: "Shins",
+  latissimus_dorsi: "Lats",
+  rhomboids: "Upper back",
+  trapezius: "Traps",
+  erector_spinae: "Lower back",
+  quadratus_lumborum: "Lower back",
+  pectoralis_major: "Chest",
+  lateral_deltoid: "Side delts",
+  anterior_deltoid: "Front delts",
+  posterior_deltoid: "Rear delts",
+  infraspinatus_teres_minor: "Rotator cuff",
+  biceps_brachii: "Biceps",
+  triceps_brachii: "Triceps",
+  brachialis: "Biceps",
+  brachioradialis: "Forearms",
+  forearm_flexors: "Forearms",
+  forearm_extensors: "Forearms",
+  rectus_abdominis: "Abs",
+  obliques: "Obliques",
+  transverse_abdominis: "Deep core",
 };
+
+export function muscleLabel(muscle: string) {
+  return MUSCLE_LABELS[muscle] ?? humanize(muscle);
+}
+
+/** The equipment she picks from for her own exercises; library exercises
+ *  use RepDB's (many specific machines), shown via `equipmentLabel`. */
+export const CUSTOM_EQUIPMENT = ["machine", "cable", "dumbbell", "barbell", "bodyweight", "kettlebell", "resistance_band", "none"];
+
+const EQUIPMENT_LABELS: Record<string, string> = {
+  bodyweight: "Bodyweight",
+  none: "No equipment",
+  ez_bar: "EZ bar",
+  resistance_band: "Band",
+  loop_band: "Loop band",
+  bosu_ball: "Balance dome",
+  suspension_trainer: "TRX",
+  pull_up_bar: "Pull-up bar",
+};
+
+export function equipmentLabel(equipment: string) {
+  return EQUIPMENT_LABELS[equipment] ?? humanize(equipment);
+}
+
+function humanize(key: string) {
+  const words = key.replace(/_/g, " ");
+  return words[0].toUpperCase() + words.slice(1);
+}
+
+/** Gym staples, listed first until her own recent exercises take over.
+ *  Glute-heavy on purpose — that's how she trains. */
+export const POPULAR = [
+  "hip-thrust", "smith-machine-hip-thrust", "hip-abduction", "hip-adduction", "cable-kickback", "glute-bridge",
+  "romanian-deadlift", "dumbbell-romanian-deadlift", "squat", "smith-machine-squat", "goblet-squat",
+  "bulgarian-split-squat", "leg-press", "hack-squat", "leg-extension", "seated-leg-curl", "leg-curl",
+  "walking-lunge", "db-lunge", "step-ups", "deadlift", "sumo-deadlift", "back-extension", "standing-calf-raise",
+  "lat-pulldown", "seated-cable-row", "assisted-pull-ups", "pull-up", "face-pull", "dumbbell-shoulder-press",
+  "machine-shoulder-press", "lateral-raise", "cable-lateral-raise", "chest-press-machine", "incline-db-press",
+  "db-bench-press", "bench-press", "push-up", "bicep-curl", "tricep-pushdown", "plank", "cable-crunch",
+  "hanging-leg-raise", "kettlebell-swing", "incline-treadmill-walk", "treadmill-running", "stair-climber",
+  "stationary-bike", "elliptical-trainer",
+];
 
 export type Exercise = {
   id: string;
   name: string;
   kind: Kind;
   equipment: string;
-  /** Library muscle names (e.g. "quadriceps"). */
+  /** RepDB muscle keys (e.g. "gluteus_maximus"). */
   primary: string[];
-  /** Number of photos (0–2), library only. */
+  /** Number of drawings: 2 (start, end), 1 (a single pose), 0 (hers). */
   images: number;
   custom: boolean;
   archived?: boolean;
@@ -109,15 +178,26 @@ export function getExercise(id: string): Exercise {
   return { id, name: "Unknown exercise", kind: "weight", equipment: "other", primary: [], images: 0, custom: true };
 }
 
-export function photoUrl(exercise: Pick<Exercise, "id">, frame: 0 | 1 = 0) {
+export function drawingUrl(exercise: Pick<Exercise, "id">, frame: 0 | 1 = 0) {
   return withBase(`/exercises/${exercise.id}/${frame}.webp`);
 }
 
-export function allPhotoUrls() {
-  return library.flatMap((e) => Array.from({ length: e.images }, (_, i) => photoUrl(e, i as 0 | 1)));
+/** The small picture lists use; all of them are saved at install. */
+export function thumbUrl(exercise: Pick<Exercise, "id">) {
+  return withBase(`/exercises/${exercise.id}/thumb.webp`);
 }
 
-export type ExerciseDetails = { secondary: string[]; level: string; instructions: string[] };
+export function allDrawingUrls() {
+  return library.flatMap((e) => Array.from({ length: e.images }, (_, i) => drawingUrl(e, i as 0 | 1)));
+}
+
+export type ExerciseDetails = {
+  secondary: string[];
+  level: string | null;
+  description: string | null;
+  instructions: string[];
+  tips: string[];
+};
 
 let details: Promise<Record<string, ExerciseDetails>> | null = null;
 

@@ -27,8 +27,8 @@ Pages. Read README.md for how the pieces fit together.
 - Derived numbers (PRs, estimated 1RM, volume, streaks) are computed when
   read and never stored, so editing an old set can't leave a stale record.
 - Weights are stored in lbs, distances in miles, times in seconds.
-- `exercise_id` is a library id (free-exercise-db's own, e.g.
-  `Barbell_Squat`) or `custom-…`. Library ids are stored in her workouts:
+- `exercise_id` is a library id (RepDB's own, e.g. `hip-thrust`) or
+  `custom-…`. Library ids are stored in her workouts:
   never rename or drop one. `getExercise()` always returns something, even
   for an unknown id.
 - What a set records depends on the exercise's `kind` (lib/exercises.ts).
@@ -38,11 +38,24 @@ Pages. Read README.md for how the pieces fit together.
 - App settings go through `lib/settings.ts` (typed, with defaults), not new
   tables.
 
+## RepDB license (exercise library)
+
+In-app use only, with the visible credit "Exercise data by RepDB (repdb.co)"
+(Settings → About, README). Never commit the RepDB data or anything built
+from it (it is .gitignored), never publish it as a dataset or API, and never
+use the drawings as input to an AI image generator. Recoloring and resizing
+are allowed.
+
 ## Look and feel
 
 - Colours come from the `@theme` tokens in `app/globals.css`. Text uses `ink`,
   `muted`, `pink` or `red`, which all pass AA on white and blush.
   `pink-bright` and `pink-soft` are for fills only.
+- Text she can change looks changeable: titles get the pencil button
+  (`EditableTitle`), fields sit in blush boxes. Never a bare input styled
+  as plain text.
+- Confirmations and name prompts use `useDialogs()` (bottom sheets with
+  buttons that name the action), never `window.confirm`/`prompt`.
 - Light mode only. Nunito, rounded cards (`rounded-card`), tap targets of at
   least 44px.
 - Duchess (their dog) is the mascot. Yam generates the drawings in Gemini.

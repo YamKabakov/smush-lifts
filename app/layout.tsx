@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { DatabaseGate } from "@/components/database-gate";
+import { DialogsProvider } from "@/components/dialogs";
 import { ResumeBar } from "@/components/resume-bar";
 import { ServiceWorker } from "@/components/service-worker";
 import { TabBar } from "@/components/tab-bar";
@@ -38,13 +39,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="pt-safe flex min-h-full flex-col font-sans">
         {/* Bottom padding = tab bar + resume bar + home indicator, so the
             last row of a list never hides underneath them. */}
-        <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-5 pb-[calc(9rem+env(safe-area-inset-bottom))]">
-          <DatabaseGate>
-            {children}
-            <ResumeBar />
-          </DatabaseGate>
-        </main>
-        <TabBar />
+        <DialogsProvider>
+          <main className="mx-auto w-full max-w-lg flex-1 px-5 pt-5 pb-[calc(9rem+env(safe-area-inset-bottom))]">
+            <DatabaseGate>
+              {children}
+              <ResumeBar />
+            </DatabaseGate>
+          </main>
+          <TabBar />
+        </DialogsProvider>
         <ServiceWorker />
       </body>
     </html>

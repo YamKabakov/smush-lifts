@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
 import type { Kind } from "@/lib/exercises";
 import { describeSet } from "@/lib/format";
@@ -19,9 +18,11 @@ import {
   type WorkoutExerciseView,
   type WorkoutView,
 } from "@/lib/workouts";
+import { useDialogs } from "./dialogs";
+import { ExerciseInfo } from "./exercise-info";
 import { ExercisePicker } from "./exercise-picker";
 import { ExerciseThumb } from "./exercise-thumb";
-import { CheckIcon, DotsIcon, PlusIcon } from "./icons";
+import { CheckIcon, DotsIcon, InfoIcon, PlusIcon } from "./icons";
 import { SetField, parseField } from "./set-field";
 import { Sheet, SheetButton } from "./sheet";
 import { SoftButton } from "./ui";
@@ -31,11 +32,20 @@ import { SoftButton } from "./ui";
  * workout in progress and for fixing a past one; every change is saved as
  * it happens.
  */
-export function WorkoutEditor({ workout }: { workout: WorkoutView }) {
+export function WorkoutEditor({ workout, tips = false }: { workout: WorkoutView; tips?: boolean }) {
   const [picking, setPicking] = useState(false);
 
   return (
     <>
+      {tips && workout.exercises.length > 0 && (
+        <p className="mb-3 flex gap-2 rounded-2xl bg-blush px-4 py-3 text-sm text-muted">
+          <InfoIcon className="mt-0.5 size-4 shrink-0 text-pink" />
+          <span>
+            Tap an <b className="text-ink">exercise name</b> for how to do it. Tap a <b className="text-ink">set number</b> to
+            mark a warm-up, drop set or effort.
+          </span>
+        </p>
+      )}
       <div className="flex flex-col gap-4">
         {workout.exercises.map((item, index) => (
           <ExerciseCard
@@ -98,7 +108,9 @@ function ExerciseCard({
   last: boolean;
 }) {
   const [menu, setMenu] = useState(false);
+  const [info, setInfo] = useState(false);
   const [notesOpen, setNotesOpen] = useState(Boolean(item.notes));
+  const { confirm } = useDialogs();
   const { exercise } = item;
   const columns = COLUMNS[exercise.kind];
   const grid = columns.length === 2 ? "grid-cols-[2.5rem_1fr_4.5rem_4.5rem_2.75rem]" : "grid-cols-[2.5rem_1fr_6rem_2.75rem]";
@@ -118,13 +130,13 @@ function ExerciseCard({
       }`}
     >
       <header className="flex items-center gap-3 pb-2">
-        <Link href={`/exercises/view/?id=${encodeURIComponent(exercise.id)}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <button onClick={() => setInfo(true)} className="flex min-w-0 flex-1 items-center gap-3 text-start">
           <ExerciseThumb exercise={exercise} size="size-11" />
           <span className="min-w-0">
             <span className="block truncate text-lg font-extrabold text-pink">{exercise.name}</span>
             {item.superset !== null && <span className="block text-xs font-extrabold tracking-wide text-muted uppercase">Superset</span>}
           </span>
-        </Link>
+        </button>
         <button onClick={() => setMenu(true)} aria-label={`${exercise.name} options`} className="grid size-11 place-items-center rounded-full text-muted active:bg-blush">
           <DotsIcon className="size-6" />
         </button>
@@ -196,14 +208,30 @@ function ExerciseCard({
         </SheetButton>
         <SheetButton
           danger
-          onClick={() => {
-            if (item.sets.some((s) => s.done) && !confirm(`Remove ${exercise.name} and its sets?`)) return;
+          onClick={async () => {
             setMenu(false);
+            if (item.sets.some((s) => s.done)) {
+              const ok = await confirm({
+                title: `Remove ${exercise.name}?`,
+                message: "Its sets are removed from this workout too.",
+                action: "Remove exercise",
+                danger: true,
+              });
+              if (!ok) return;
+            }
             removeWorkoutExercise(item.id);
           }}
         >
           Remove exercise
         </SheetButton>
+      </Sheet>
+
+      <Sheet open={info} onClose={() => setInfo(false)} title={exercise.name} tall>
+        {info && (
+          <div className="p-5">
+            <ExerciseInfo exercise={exercise} />
+          </div>
+        )}
       </Sheet>
     </section>
   );
@@ -274,7 +302,7 @@ function SetLine({
       <button
         onClick={() => setMenu(true)}
         aria-label={`Set ${label} options`}
-        className={`h-10 rounded-lg text-center text-base font-black ${TYPE_STYLES[set.type as SetType] ?? ""}`}
+        className={`h-10 rounded-xl text-center text-base font-black ${set.done ? "" : "bg-blush"} ${TYPE_STYLES[set.type as SetType] ?? ""}`}
       >
         {label}
       </button>

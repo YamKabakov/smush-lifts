@@ -54,11 +54,12 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
   );
 }
 
-/** A quiet full-width button for secondary actions. */
+/** A full-width secondary action: white with a pink outline, so it reads as
+ *  a button on white pages and on blush cards alike. */
 export function SoftButton({ className = "", ...props }: ComponentProps<"button">) {
   return (
     <button
-      className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blush px-5 font-extrabold text-pink active:bg-pink-soft disabled:opacity-50 ${className}`}
+      className={`flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-pink-soft bg-ground px-5 font-extrabold text-pink active:bg-blush disabled:opacity-50 ${className}`}
       {...props}
     />
   );

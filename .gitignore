@@ -46,3 +46,10 @@ next-env.d.ts
 
 # copied from node_modules/sql.js by scripts/copy-wasm.mjs
 /public/sql-wasm.wasm
+
+# Exercise library built from RepDB by scripts/prepare_library.py. RepDB's
+# license forbids republishing its data as a dataset, so it is never
+# committed; the deploy workflow rebuilds it.
+/.repdb
+/lib/library/exercises.json
+/public/exercises/

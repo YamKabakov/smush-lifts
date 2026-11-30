@@ -2,6 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { useDialogs } from "@/components/dialogs";
+import { EditableTitle } from "@/components/editable-title";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { ExerciseThumb } from "@/components/exercise-thumb";
 import { DotsIcon, MinusIcon, PlusIcon } from "@/components/icons";
@@ -34,12 +36,21 @@ function RoutineEditor() {
   const routine = useQuery(() => getRoutine(id), [id]);
   const running = useQuery(() => activeWorkout(), []);
   const [picking, setPicking] = useState(false);
+  const { confirm } = useDialogs();
 
   if (routine === undefined) return null;
   if (routine === null) return <EmptyState title="Routine not found">It may have been deleted.</EmptyState>;
 
   const start = async () => {
-    if (running && !confirm(`"${running.name}" is still in progress. Go back to it instead?`)) return;
+    if (running) {
+      const resume = await confirm({
+        title: `${running.name} is still going`,
+        message: "Finish or discard it before starting another workout.",
+        action: "Go to it",
+      });
+      if (resume) router.push("/workout/");
+      return;
+    }
     await startWorkout(routine.id);
     router.push("/workout/");
   };
@@ -47,16 +58,9 @@ function RoutineEditor() {
   return (
     <>
       <BackLink href="/">Home</BackLink>
-      <input
-        key={routine.name}
-        defaultValue={routine.name}
-        aria-label="Routine name"
-        onBlur={(event) => {
-          const name = event.target.value.trim();
-          if (name && name !== routine.name) updateRoutine(routine.id, { name });
-        }}
-        className="w-full bg-transparent pt-1 pb-4 text-[1.75rem] leading-tight font-black tracking-tight outline-none"
-      />
+      <div className="pt-1 pb-4">
+        <EditableTitle what="routine" value={routine.name} onSave={(name) => updateRoutine(routine.id, { name })} />
+      </div>
 
       {routine.exercises.length > 0 && (
         <PrimaryButton onClick={start} className="mb-5">
@@ -81,7 +85,13 @@ function RoutineEditor() {
 
       <button
         onClick={async () => {
-          if (!confirm(`Delete "${routine.name}"? Workouts you did with it stay in your history.`)) return;
+          const ok = await confirm({
+            title: `Delete ${routine.name}?`,
+            message: "Workouts you did with it stay in your history.",
+            action: "Delete routine",
+            danger: true,
+          });
+          if (!ok) return;
           await deleteRoutine(routine.id);
           router.replace("/");
         }}

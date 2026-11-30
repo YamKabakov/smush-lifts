@@ -12,7 +12,7 @@ The full scope and build phases are in the "Smush Lifts — App Scope" doc.
 ## Working on it
 
 ```bash
-npm install
+npm install          # and build the exercise library once (see below)
 npm run dev          # http://localhost:3000, no service worker, no base path
 ```
 
@@ -56,17 +56,26 @@ which updates never touch.
 - **Offline**: `scripts/build-sw.mjs` writes `out/sw.js` after each build.
   It caches every file at install, and the hash of their contents is its
   version.
-- **Exercise library**: about 870 exercises from
-  [free-exercise-db](https://github.com/yuhonas/free-exercise-db), which is
-  public domain. `scripts/prepare_library.py` builds three things from it:
-  `lib/library/exercises.json` (bundled with the app),
-  `public/exercises/details.json` (instructions, fetched when needed) and
-  480 px start/end photos in `public/exercises/<id>/`. Her own exercises live
-  in the `custom_exercises` table. Workouts refer to either kind by a text
-  `exercise_id`.
-- **Photos offline**: the photos (~17 MB) aren't downloaded at install. Each
-  one is saved the first time it's shown, and Settings → "Download all
-  photos" gets the rest.
+- **Exercise library**: 708 exercises from RepDB's free tier
+  ([repdb.co](https://repdb.co), "Exercise data by RepDB"), drawn in one flat
+  style and recolored to the app's pinks. Its license allows use inside the
+  app (with the credit, shown in Settings → About) but not republishing the
+  data, so it is **not in this repo**. `scripts/prepare_library.py` builds
+  `lib/library/exercises.json`, `public/exercises/details.json`, a thumbnail
+  per exercise and the start/end drawings. The deploy workflow does this from
+  a pinned RepDB commit. To build locally:
+
+  ```bash
+  git clone https://github.com/sergei-argutin/exercise-dataset .repdb
+  git -C .repdb checkout <REPDB_COMMIT from .github/workflows/deploy.yml>
+  pip3 install pillow numpy && python3 scripts/prepare_library.py .repdb
+  ```
+
+  Her own exercises live in the `custom_exercises` table. Workouts refer to
+  either kind by a text `exercise_id`.
+- **Offline drawings**: thumbnails (~1 MB) are saved at install. The full
+  drawings (~11 MB) are each saved the first time they're shown, and
+  Settings → "Download all drawings" gets the rest.
 - **Base path**: Pages serves the repo under `/smush-lifts/`. Hand-built URLs
   go through `withBase()` in `lib/base-path.ts`.
 

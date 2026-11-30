@@ -17,11 +17,39 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+env:
+  # The RepDB free-tier commit the exercise library is built from. Library
+  # ids are stored in her workouts: before moving this forward, check that
+  # no id she has used disappeared (scripts/prepare_library.py).
+  REPDB_COMMIT: 240f80216db18050f19d9cd8402ca126476d2b96
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # The exercise library isn't in this repo (RepDB's license forbids
+      # republishing it as a dataset); it is built here for the app only.
+      - uses: actions/checkout@v4
+        with:
+          repository: sergei-argutin/exercise-dataset
+          ref: ${{ env.REPDB_COMMIT }}
+          path: .repdb
+      - id: library-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            lib/library/exercises.json
+            public/exercises
+          key: library-${{ env.REPDB_COMMIT }}-${{ hashFiles('scripts/prepare_library.py') }}
+      - if: steps.library-cache.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - if: steps.library-cache.outputs.cache-hit != 'true'
+        run: pip install pillow numpy && python scripts/prepare_library.py .repdb
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22

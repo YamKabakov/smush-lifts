@@ -3,17 +3,17 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentType, SVGProps } from "react";
-import { BodyIcon, DumbbellIcon, HistoryIcon, HomeIcon } from "./icons";
+import { DumbbellIcon, GearIcon, HistoryIcon, HomeIcon } from "./icons";
 
 const tabs: { href: string; label: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }[] = [
   { href: "/", label: "Home", Icon: HomeIcon },
   { href: "/history/", label: "History", Icon: HistoryIcon },
   { href: "/exercises/", label: "Exercises", Icon: DumbbellIcon },
-  { href: "/body/", label: "Body", Icon: BodyIcon },
+  { href: "/settings/", label: "Settings", Icon: GearIcon },
 ];
 
-/** The four places she goes. Settings opens from Home, since it is visited
- *  about once a month. Sits over the home indicator on Face ID phones. */
+/** The four places she goes, always in reach. Hidden during a workout,
+ *  which is full screen. Sits over the home indicator on Face ID phones. */
 export function TabBar() {
   const pathname = usePathname();
   // The workout screen is full screen.

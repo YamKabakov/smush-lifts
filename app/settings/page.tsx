@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useDialogs } from "@/components/dialogs";
 import { MinusIcon, PlusIcon } from "@/components/icons";
-import { BackLink, Card, PageTitle, SectionTitle, SoftButton } from "@/components/ui";
+import { Card, PageTitle, SectionTitle, SoftButton } from "@/components/ui";
 import { readBackup, restoreBackup, shareBackup } from "@/lib/backup";
 import { day } from "@/lib/format";
 import { countSavedPhotos, saveAllPhotos } from "@/lib/photos-offline";
@@ -22,7 +23,6 @@ export default function Settings() {
 
   return (
     <>
-      <BackLink href="/">Home</BackLink>
       <PageTitle>Settings</PageTitle>
 
       <SectionTitle>Weekly goal</SectionTitle>
@@ -60,18 +60,33 @@ export default function Settings() {
       <SectionTitle>Offline</SectionTitle>
       <Card className="flex flex-col gap-3">
         <div>
-          <p className="font-extrabold">Exercise photos</p>
+          <p className="font-extrabold">Exercise drawings</p>
           <p className="text-sm text-muted">
-            Photos are saved as you look at them. Download them all (about 17 MB) to see every exercise with no signal.
+            Each drawing is saved the first time you open it. Download them all (about 11 MB, best on Wi-Fi) to see
+            every exercise with no signal.
           </p>
         </div>
-        <PhotosButton />
+        <DrawingsButton />
         <p className="text-sm text-muted">
           {persisted === undefined
             ? "Checking storage…"
             : persisted
               ? "Protected storage is on: iOS won't clear your data to free space."
               : "Open the app from your home screen to protect your storage."}
+        </p>
+      </Card>
+
+      <SectionTitle>About</SectionTitle>
+      <Card className="flex flex-col gap-1 text-sm text-muted">
+        <p>
+          <b className="text-ink">Smush Lifts</b>, made with love by Yam.
+        </p>
+        <p>
+          Exercise data by{" "}
+          <a href="https://repdb.co" target="_blank" rel="noopener" className="font-bold text-pink underline">
+            RepDB (repdb.co)
+          </a>
+          .
         </p>
       </Card>
     </>
@@ -103,6 +118,7 @@ function BackupButton() {
 
 function RestoreButton() {
   const input = useRef<HTMLInputElement>(null);
+  const { confirm } = useDialogs();
   const [message, setMessage] = useState<string | null>(null);
 
   return (
@@ -122,7 +138,13 @@ function RestoreButton() {
           const backup = await readBackup(file);
           if (!backup) return setMessage("That file isn't a Smush Lifts backup.");
           const when = backup.exportedAt ? ` from ${day(Date.parse(backup.exportedAt))}` : "";
-          if (!confirm(`Replace everything on this phone with the backup${when}? Workouts logged since then will be lost.`)) return;
+          const ok = await confirm({
+            title: `Restore the backup${when}?`,
+            message: "Everything on this phone is replaced by the backup. Workouts logged since then will be lost.",
+            action: "Restore backup",
+            danger: true,
+          });
+          if (!ok) return;
           await restoreBackup(backup.bytes, backup.exportedAt);
           setMessage("Restored.");
         }}
@@ -132,7 +154,7 @@ function RestoreButton() {
   );
 }
 
-function PhotosButton() {
+function DrawingsButton() {
   const [progress, setProgress] = useState<{ saved: number; total: number } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(0);
@@ -156,7 +178,7 @@ function PhotosButton() {
           }
         }}
       >
-        {complete ? "All photos saved" : busy ? "Downloading…" : "Download all photos"}
+        {complete ? "All drawings saved" : busy ? "Downloading…" : "Download all drawings"}
       </SoftButton>
       {progress && !complete && (
         <p className="text-sm text-muted">

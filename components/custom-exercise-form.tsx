@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createCustomExercise, updateCustomExercise } from "@/lib/custom-exercises";
-import { EQUIPMENT_LABELS, KIND_LABELS, KINDS, MUSCLE_GROUPS, type Kind, type MuscleGroup } from "@/lib/exercises";
+import { CUSTOM_EQUIPMENT, KIND_LABELS, KINDS, MUSCLE_GROUPS, equipmentLabel, type Kind, type MuscleGroup } from "@/lib/exercises";
 import { PrimaryButton } from "./ui";
 
 type Values = { name: string; kind: Kind; muscle: MuscleGroup | null; equipment: string | null };
@@ -76,9 +76,9 @@ export function CustomExerciseForm({
       <fieldset>
         <legend className="pb-1.5 text-sm font-extrabold text-muted">Equipment</legend>
         <div className="flex flex-wrap gap-2">
-          {["machine", "cable", "dumbbell", "barbell", "body only", "kettlebells", "bands", "other"].map((key) => (
+          {CUSTOM_EQUIPMENT.map((key) => (
             <Chip key={key} on={values.equipment === key} onClick={() => set("equipment", values.equipment === key ? null : key)}>
-              {EQUIPMENT_LABELS[key]}
+              {equipmentLabel(key)}
             </Chip>
           ))}
         </div>

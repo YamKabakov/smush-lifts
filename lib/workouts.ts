@@ -73,6 +73,17 @@ export function previousSets(exerciseId: string, before: number): SetRow[] {
     .all();
 }
 
+/** Exercises she has logged, most recently used first. */
+export function recentExerciseIds(limit = 12): string[] {
+  const rows = db
+    .select({ exerciseId: workoutExercises.exerciseId, startedAt: workouts.startedAt })
+    .from(workoutExercises)
+    .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+    .orderBy(desc(workouts.startedAt))
+    .all();
+  return [...new Set(rows.map((r) => r.exerciseId))].slice(0, limit);
+}
+
 export type WorkoutSummary = typeof workouts.$inferSelect & {
   exercises: { name: string; sets: number }[];
   setCount: number;

@@ -2,15 +2,18 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 import {
-  EQUIPMENT_LABELS,
   MUSCLE_GROUPS,
+  POPULAR,
   allExercises,
+  equipmentLabel,
   groupOf,
   matches,
+  muscleLabel,
   type Exercise,
   type MuscleGroup,
 } from "@/lib/exercises";
 import { useQuery } from "@/lib/store";
+import { recentExerciseIds } from "@/lib/workouts";
 import { ExerciseThumb } from "./exercise-thumb";
 import { SearchIcon } from "./icons";
 
@@ -31,20 +34,36 @@ export function ExerciseList({
   /** Shown between the filters and the list, e.g. a "new exercise" row. */
   header?: ReactNode;
 }) {
-  const exercises = useQuery(() => allExercises(), []);
+  const exercises = useQuery(() => ({ all: allExercises(), recent: recentExerciseIds() }), []);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<MuscleGroup | "cardio" | "mine" | null>(null);
 
-  const shown = useMemo(() => {
+  /** Her recent exercises, then the staples, then everything A–Z — as
+   *  sections when browsing, as a ranking when searching. */
+  const sections = useMemo(() => {
     if (!exercises) return [];
-    return exercises.filter((e) => {
+    const matching = exercises.all.filter((e) => {
       if (query && !matches(e, query)) return false;
       if (group === "mine") return e.custom;
       if (group === "cardio") return e.kind === "cardio";
       if (group) return e.primary.some((m) => groupOf(m) === group);
       return true;
     });
+    if (group === "mine") return [{ title: null, items: matching }];
+    const byId = new Map(matching.map((e) => [e.id, e]));
+    const pick = (ids: string[]) => ids.map((id) => byId.get(id)).filter((e): e is Exercise => Boolean(e));
+    const recent = pick(exercises.recent);
+    const popular = pick(POPULAR.filter((id) => !exercises.recent.includes(id)));
+    const featured = new Set([...recent, ...popular].map((e) => e.id));
+    const rest = matching.filter((e) => !featured.has(e.id));
+    if (query) return [{ title: null, items: [...recent, ...popular, ...rest] }];
+    return [
+      { title: "Recent", items: recent },
+      { title: "Popular", items: popular },
+      { title: "All exercises", items: rest },
+    ].filter((s) => s.items.length);
   }, [exercises, query, group]);
+  const empty = exercises && sections.every((s) => s.items.length === 0);
 
   const chips: [typeof group, string][] = [
     [null, "All"],
@@ -84,37 +103,41 @@ export function ExerciseList({
 
       {header}
 
-      {exercises && shown.length === 0 && (
-        <p className="py-10 text-center text-muted">No exercises match. Try fewer words, or add your own.</p>
-      )}
+      {empty && <p className="py-10 text-center text-muted">No exercises match. Try fewer words, or add your own.</p>}
 
-      <ul>
-        {shown.map((exercise) => (
-          <li key={exercise.id}>
-            <button
-              onClick={() => onSelect(exercise)}
-              className={`flex min-h-16 w-full items-center gap-3 border-b border-rule py-2 text-start ${
-                selected?.has(exercise.id) ? "bg-blush" : ""
-              }`}
-            >
-              <ExerciseThumb exercise={exercise} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-bold">{exercise.name}</span>
-                <span className="block truncate text-sm text-muted">{describe(exercise)}</span>
-              </span>
-              {trailing?.(exercise)}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {sections.map((section) => (
+        <section key={section.title ?? "results"}>
+          {section.title && (
+            <h2 className="pt-4 pb-1 text-sm font-extrabold tracking-wide text-muted uppercase">{section.title}</h2>
+          )}
+          <ul>
+            {section.items.map((exercise) => (
+              <li key={exercise.id}>
+                <button
+                  onClick={() => onSelect(exercise)}
+                  className={`flex min-h-16 w-full items-center gap-3 border-b border-rule py-2 text-start ${
+                    selected?.has(exercise.id) ? "bg-blush" : ""
+                  }`}
+                >
+                  <ExerciseThumb exercise={exercise} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold">{exercise.name}</span>
+                    <span className="block truncate text-sm text-muted">{describe(exercise)}</span>
+                  </span>
+                  {trailing?.(exercise)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
 
 export function describe(exercise: Exercise) {
   const muscle = exercise.primary[0];
-  const equipment = EQUIPMENT_LABELS[exercise.equipment] ?? exercise.equipment;
-  return [muscle && muscle[0].toUpperCase() + muscle.slice(1), equipment, exercise.custom && "Yours"]
+  return [muscle && muscleLabel(muscle), equipmentLabel(exercise.equipment), exercise.custom && "Yours"]
     .filter(Boolean)
     .join(" · ");
 }

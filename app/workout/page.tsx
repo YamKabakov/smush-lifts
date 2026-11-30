@@ -2,36 +2,66 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useDialogs } from "@/components/dialogs";
+import { EditableTitle } from "@/components/editable-title";
+import { ChevronDownIcon } from "@/components/icons";
 import { EmptyState, PrimaryButton } from "@/components/ui";
 import { WorkoutEditor } from "@/components/workout-editor";
 import { clock } from "@/lib/format";
 import { useQuery } from "@/lib/store";
-import { activeWorkout, deleteWorkout, finishWorkout, getWorkout, startWorkout, updateWorkout } from "@/lib/workouts";
+import {
+  activeWorkout,
+  deleteWorkout,
+  finishWorkout,
+  getWorkout,
+  listWorkouts,
+  startWorkout,
+  updateWorkout,
+} from "@/lib/workouts";
 
-/** The workout in progress. Full screen, no tab bar: the gym is no place to
- *  wander off into the history tab by accident. */
+/**
+ * The workout in progress, full screen. The chevron at the top left tucks it
+ * away (it keeps running; the pink bar brings it back). Finish ends it.
+ */
 export default function WorkoutPage() {
   const router = useRouter();
-  const workout = useQuery(() => {
+  const { confirm } = useDialogs();
+  const data = useQuery(() => {
     const active = activeWorkout();
-    return active ? getWorkout(active.id) : null;
+    return { workout: active ? getWorkout(active.id) : null, finished: listWorkouts().length };
   }, []);
 
-  if (workout === undefined) return null;
+  if (data === undefined) return null;
+  const { workout } = data;
   if (workout === null) {
     return (
       <>
-        <EmptyState title="No workout in progress">Start one from Home, or right here.</EmptyState>
+        <EmptyState title="No workout in progress">Start one here, or from a routine on Home.</EmptyState>
         <PrimaryButton onClick={() => startWorkout()}>Start an empty workout</PrimaryButton>
       </>
     );
   }
 
   const finish = async () => {
-    if (!confirm("Finish this workout? Sets you didn't tick will be removed.")) return;
-    const result = await finishWorkout(workout.id);
-    if (result === "empty") {
-      if (confirm("Nothing is ticked yet, so there's nothing to save. Discard this workout?")) {
+    const unticked = workout.exercises.reduce((n, e) => n + e.sets.filter((s) => !s.done).length, 0);
+    const ok = await confirm({
+      title: "Finish workout?",
+      message: unticked
+        ? `${unticked} unticked ${unticked === 1 ? "set" : "sets"} will be left out.`
+        : "Nice. It goes into your history.",
+      action: "Finish workout",
+      cancel: "Keep going",
+    });
+    if (!ok) return;
+    if ((await finishWorkout(workout.id)) === "empty") {
+      const discard = await confirm({
+        title: "Nothing ticked yet",
+        message: "Tick the sets you did before finishing, or discard this workout.",
+        action: "Discard workout",
+        cancel: "Keep going",
+        danger: true,
+      });
+      if (discard) {
         await deleteWorkout(workout.id);
         router.replace("/");
       }
@@ -41,33 +71,34 @@ export default function WorkoutPage() {
   };
 
   const discard = async () => {
-    if (!confirm("Discard this workout? Everything in it will be deleted.")) return;
+    const ok = await confirm({
+      title: "Discard workout?",
+      message: "Everything logged in it is deleted.",
+      action: "Discard workout",
+      cancel: "Keep going",
+      danger: true,
+    });
+    if (!ok) return;
     await deleteWorkout(workout.id);
     router.replace("/");
   };
 
   return (
     <>
-      <header className="sticky top-0 z-20 -mx-5 mb-4 flex items-center gap-3 border-b border-rule bg-ground/95 px-5 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 backdrop-blur">
+      <header className="sticky top-0 z-20 -mx-5 -mt-5 mb-4 flex items-center gap-2 border-b border-rule bg-ground/95 px-3 pt-[calc(env(safe-area-inset-top)+0.5rem)] pb-2 backdrop-blur">
+        <button onClick={() => router.push("/")} aria-label="Minimize workout" className="grid size-11 shrink-0 place-items-center rounded-full text-muted active:bg-blush">
+          <ChevronDownIcon className="size-7" />
+        </button>
         <div className="min-w-0 flex-1">
-          <input
-            key={workout.name}
-            defaultValue={workout.name}
-            aria-label="Workout name"
-            onBlur={(event) => {
-              const name = event.target.value.trim();
-              if (name && name !== workout.name) updateWorkout(workout.id, { name });
-            }}
-            className="w-full truncate bg-transparent text-xl font-black outline-none"
-          />
+          <EditableTitle small what="workout" value={workout.name} onSave={(name) => updateWorkout(workout.id, { name })} />
           <Elapsed since={workout.startedAt} />
         </div>
-        <button onClick={finish} className="min-h-11 rounded-full bg-pink px-5 font-extrabold text-white shadow-card active:bg-pink-deep">
+        <button onClick={finish} className="min-h-11 shrink-0 rounded-full bg-pink px-5 font-extrabold text-white shadow-card active:bg-pink-deep">
           Finish
         </button>
       </header>
 
-      <WorkoutEditor workout={workout} />
+      <WorkoutEditor workout={workout} tips={data.finished < 3} />
 
       <button onClick={discard} className="mt-6 min-h-12 w-full font-bold text-red">
         Discard workout

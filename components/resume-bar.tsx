@@ -7,11 +7,12 @@ import { activeWorkout } from "@/lib/workouts";
 import { PlayIcon } from "./icons";
 
 /** While a workout is running, a bar above the tab bar takes her back to
- *  it from anywhere in the app. */
+ *  it from anywhere else in the app. */
 export function ResumeBar() {
   const pathname = usePathname();
   const workout = useQuery(() => activeWorkout(), []);
-  if (!workout || pathname.startsWith("/workout")) return null;
+  // Home has its own big Resume button.
+  if (!workout || pathname.startsWith("/workout") || pathname === "/") return null;
 
   return (
     <Link
